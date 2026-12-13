@@ -1,0 +1,90 @@
+{
+  "input": "C:\\Users\\User\\Desktop\\Docs ACA calidad software\\Documento_IEEE_GestCafe.docx",
+  "fonts_by_char_count": {
+    "Times New Roman": 967
+  },
+  "direct_run_formatting_runs": 42,
+  "direct_paragraph_formatting_paragraphs": 14,
+  "heading_like_paragraphs_not_heading_style": [
+    {
+      "para_index": 4,
+      "text": "CAP\u00cdTULO 1. ANTEPROYECTO",
+      "style": "Normal"
+    },
+    {
+      "para_index": 18,
+      "text": "CAP\u00cdTULO 2. APLICACI\u00d3N",
+      "style": "Normal"
+    },
+    {
+      "para_index": 44,
+      "text": "CAP\u00cdTULO 3. CONCLUSIONES",
+      "style": "Normal"
+    },
+    {
+      "para_index": 48,
+      "text": "REFERENCIAS",
+      "style": "Normal"
+    }
+  ],
+  "examples": {
+    "direct_paragraph_formatting": [
+      {
+        "para_index": 1,
+        "text": "GestCaf\u00e9: sistema para la gesti\u00f3n de fincas cafeteras y la liquidaci\u00f3n de pagos a trabajadores",
+        "style": "Normal"
+      },
+      {
+        "para_index": 2,
+        "text": "[Nombres de los integrantes del proyecto]",
+        "style": "Normal"
+      },
+      {
+        "para_index": 4,
+        "text": "CAP\u00cdTULO 1. ANTEPROYECTO",
+        "style": "Normal"
+      },
+      {
+        "para_index": 6,
+        "text": "[Pendiente de redacci\u00f3n al finalizar el documento]",
+        "style": "Normal"
+      },
+      {
+        "para_index": 8,
+        "text": "[Pendiente de formulaci\u00f3n.]",
+        "style": "Normal"
+      }
+    ],
+    "direct_run_formatting": [
+      {
+        "para_index": 1,
+        "run_text": "GestCaf\u00e9",
+        "style": "Normal"
+      },
+      {
+        "para_index": 1,
+        "run_text": ": sistema para la gesti\u00f3n de fincas cafeteras y la liquidaci\u00f3n de pagos a trabaj",
+        "style": "Normal"
+      },
+      {
+        "para_index": 2,
+        "run_text": "[Nombres de los integrantes del proyecto]",
+        "style": "Normal"
+      },
+      {
+        "para_index": 4,
+        "run_text": "CAP\u00cdTULO 1. ANTEPROYECTO",
+        "style": "Normal"
+      },
+      {
+        "para_index": 8,
+        "run_text": "[Pendiente de ",
+        "style": "Normal"
+      }
+    ]
+  },
+  "notes": [
+    "Direct formatting is not always wrong, but it often causes inconsistent output when templates change.",
+    "Heading-like paragraphs not using Heading styles can break TOC and accessibility."
+  ]
+}

@@ -1,0 +1,33 @@
+<resources>
+    <string name="app_name">GestCafé</string>
+    <string name="login_tagline">Gestión clara para tu finca cafetera</string>
+    <string name="login_title">Bienvenido</string>
+    <string name="login_description">Ingresa para consultar la actividad de tu finca.</string>
+    <string name="login_email_label">Correo electrónico</string>
+    <string name="login_password_label">Contraseña</string>
+    <string name="login_password_show">Ver</string>
+    <string name="login_password_hide">Ocultar</string>
+    <string name="login_button">Ingresar</string>
+    <string name="login_required_error">Completa el correo y la contraseña para continuar.</string>
+    <string name="login_demo_notice">Modo demostración: cualquier correo y contraseña no vacíos permiten continuar.</string>
+    <string name="profile_demo_action">Volver al inicio de sesión de demostración</string>
+    <string name="mock_farm_name">Finca Finca</string>
+    <string name="mock_price_value">$ 10.000</string>
+    <string name="mock_price_label">Precio arroba · demo</string>
+    <string name="home_welcome_title">¡Bienvenido a Finca Finca!</string>
+    <string name="home_welcome_description">GestCafé te ayuda a organizar la producción, el trabajo y los pagos de tu finca.</string>
+    <string name="home_summary_title">Resumen de la semana</string>
+    <string name="mock_data_label">Datos de ejemplo</string>
+    <string name="metric_coffee_label">Café recolectado</string>
+    <string name="metric_coffee_value">128 kg</string>
+    <string name="metric_workers_label">Trabajadores</string>
+    <string name="metric_workers_value">4 activos</string>
+    <string name="metric_payroll_label">Liquidación estimada</string>
+    <string name="metric_payroll_value">$ 256.000</string>
+    <string name="metric_payroll_period">Semana actual · demo</string>
+    <string name="nav_home">Inicio</string>
+    <string name="nav_farms">Mis fincas</string>
+    <string name="empty_farms_title">Mis fincas</string>
+    <string name="empty_farms_badge">Próximamente</string>
+    <string name="empty_farms_description">Esta sección está vacía por ahora. Aquí aparecerá la información de las fincas.</string>
+</resources>
