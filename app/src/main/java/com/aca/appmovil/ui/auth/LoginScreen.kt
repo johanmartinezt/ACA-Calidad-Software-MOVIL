@@ -60,7 +60,7 @@ fun LoginScreen(onLogin: () -> Unit) {
             imageVector = Icons.Filled.LocalCafe,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.secondary,
-            modifier = Modifier.size(48.dp),
+            modifier = Modifier.size(44.dp),
         )
         Spacer(modifier = Modifier.height(8.dp))
         GestCafeWordmark(style = MaterialTheme.typography.headlineLarge)
