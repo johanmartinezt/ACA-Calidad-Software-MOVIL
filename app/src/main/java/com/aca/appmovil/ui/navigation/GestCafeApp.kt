@@ -11,10 +11,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Paid
+import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -42,6 +44,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aca.appmovil.R
+import com.aca.appmovil.domain.PayrollCalculator
+import com.aca.appmovil.domain.model.Worker
+import com.aca.appmovil.domain.model.CoffeeSale
 import com.aca.appmovil.ui.auth.LoginScreen
 import com.aca.appmovil.ui.components.GestCafeWordmark
 import com.aca.appmovil.ui.farms.EmptyFarmsScreen
@@ -49,10 +54,14 @@ import com.aca.appmovil.ui.home.GestionDiariaScreen
 import com.aca.appmovil.ui.home.HistorialPagosScreen
 import com.aca.appmovil.ui.home.HomeScreen
 import com.aca.appmovil.ui.home.PagoHistorial
+import com.aca.appmovil.ui.payroll.WeeklyPayrollScreen
+import com.aca.appmovil.ui.production.ProductionScreen
 
 private const val HOME_DESTINATION = "home"
 private const val GESTION_DESTINATION = "gestion"
 private const val HISTORIAL_DESTINATION = "historial"
+private const val PAYROLL_DESTINATION = "payroll"
+private const val PRODUCTION_DESTINATION = "production"
 private const val FARMS_DESTINATION = "farms"
 
 @Composable
@@ -72,6 +81,16 @@ private fun MainScaffold(onLogout: () -> Unit) {
         mutableStateOf(HOME_DESTINATION)
     }
     val historialPagos = remember { mutableStateListOf<PagoHistorial>() }
+    var workers by remember { mutableStateOf(emptyList<Worker>()) }
+    var copPerPoundByFarm by remember { mutableStateOf(emptyMap<String, String>()) }
+    var coffeeSales by remember { mutableStateOf(emptyList<CoffeeSale>()) }
+    val configuredRates = copPerPoundByFarm.mapNotNull { (farmName, rawRate) ->
+        rawRate.toLongOrNull()?.let { farmName to it }
+    }.toMap()
+    val estimatedPayroll = PayrollCalculator.estimateTotalPaymentInCop(
+        workers = workers,
+        copPerPoundByFarm = configuredRates,
+    )
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -165,6 +184,42 @@ private fun MainScaffold(onLogout: () -> Unit) {
                     ),
                 )
                 NavigationBarItem(
+                    selected = selectedDestination == PAYROLL_DESTINATION,
+                    onClick = { selectedDestination = PAYROLL_DESTINATION },
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Filled.Payments,
+                            contentDescription = null,
+                        )
+                    },
+                    label = { Text(stringResource(R.string.nav_payroll)) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
+                )
+                NavigationBarItem(
+                    selected = selectedDestination == PRODUCTION_DESTINATION,
+                    onClick = { selectedDestination = PRODUCTION_DESTINATION },
+                    icon = {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.TrendingUp,
+                            contentDescription = null,
+                        )
+                    },
+                    label = { Text(stringResource(R.string.nav_production)) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
+                )
+                NavigationBarItem(
                     selected = selectedDestination == FARMS_DESTINATION,
                     onClick = { selectedDestination = FARMS_DESTINATION },
                     icon = {
@@ -194,7 +249,11 @@ private fun MainScaffold(onLogout: () -> Unit) {
         },
     ) { innerPadding ->
         when (selectedDestination) {
-            HOME_DESTINATION -> HomeScreen(modifier = Modifier.padding(innerPadding))
+            HOME_DESTINATION -> HomeScreen(
+                workers = workers,
+                estimatedPayment = estimatedPayroll,
+                modifier = Modifier.padding(innerPadding),
+            )
             GESTION_DESTINATION -> GestionDiariaScreen(
                 modifier = Modifier.padding(innerPadding),
                 historialPagos = historialPagos,
@@ -203,8 +262,60 @@ private fun MainScaffold(onLogout: () -> Unit) {
                 historialPagos = historialPagos,
                 modifier = Modifier.padding(innerPadding),
             )
+            PAYROLL_DESTINATION -> WeeklyPayrollScreen(
+                workers = workers,
+                copPerPoundByFarm = copPerPoundByFarm,
+                modifier = Modifier.padding(innerPadding),
+                onAddWorker = { name, farmName ->
+                    val trimmedFarmName = farmName.trim()
+                    val canonicalFarmName = workers
+                        .firstOrNull { it.farmName.equals(trimmedFarmName, ignoreCase = true) }
+                        ?.farmName
+                        ?: trimmedFarmName
+                    val nextId = (workers.maxOfOrNull { it.id } ?: 0) + 1
+                    workers = workers + Worker(
+                        id = nextId,
+                        name = name.trim(),
+                        farmName = canonicalFarmName,
+                    )
+                },
+                onRateChange = { farmName, value ->
+                    copPerPoundByFarm = copPerPoundByFarm + (farmName to value)
+                },
+                onRecordKilograms = { workerId, day, kilograms ->
+                    workers = workers.map { worker ->
+                        if (worker.id == workerId) {
+                            worker.copy(
+                                kilogramsByDay = worker.kilogramsByDay + (day to kilograms),
+                            )
+                        } else {
+                            worker
+                        }
+                    }
+                },
+            )
             FARMS_DESTINATION -> EmptyFarmsScreen(modifier = Modifier.padding(innerPadding))
-            else -> HomeScreen(modifier = Modifier.padding(innerPadding))
+            PRODUCTION_DESTINATION -> ProductionScreen(
+                sales = coffeeSales,
+                modifier = Modifier.padding(innerPadding),
+                onAddSale = { buyerName, soldOnDate, year, month, kilogramsByWeek, totalReceivedCop ->
+                    val nextId = (coffeeSales.maxOfOrNull { it.id } ?: 0) + 1
+                    coffeeSales = coffeeSales + CoffeeSale(
+                        id = nextId,
+                        buyerName = buyerName,
+                        soldOnDate = soldOnDate,
+                        year = year,
+                        month = month,
+                        kilogramsByWeek = kilogramsByWeek,
+                        totalReceivedCop = totalReceivedCop,
+                    )
+                },
+            )
+            else -> HomeScreen(
+                workers = workers,
+                estimatedPayment = estimatedPayroll,
+                modifier = Modifier.padding(innerPadding),
+            )
         }
     }
 }
