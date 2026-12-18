@@ -30,3 +30,10 @@ fun GestCafeTheme(content: @Composable () -> Unit) {
         content = content,
     )
 }
+object GestCafeChartColors {
+    val ValueBarGreen = Color(0xFF2E7D32)
+    val GreenCoffeeBadge = Color(0xFF2E7D32)
+    val DryCoffeeBadge = Color(0xFFF2E65D)
+    val DryCoffeeBadgeText = Color(0xFF1E2A22)
+    val PasillaBadge = Color(0xFF68432E)
+}

@@ -115,4 +115,23 @@
     <string name="production_requires_kilograms">Registra kilogramos en al menos una semana.</string>
     <string name="production_invalid_sale_value">Ingresa un valor de venta mayor que cero.</string>
     <string name="production_save_sale">Guardar venta</string>
+
+    <string name="production_tab_sales">Ventas</string>
+    <string name="production_tab_analytics">Estadísticas</string>
+    <string name="coffee_type_label">Tipo de café</string>
+    <string name="coffee_type_green">Café verde</string>
+    <string name="coffee_type_dry">Café seco</string>
+    <string name="coffee_type_pasilla">Pasilla</string>
+    <string name="production_coffee_type_required">Selecciona el tipo de café.</string>
+    <string name="analytics_title">Análisis de Café (%1$s)</string>
+    <string name="analytics_subtitle">Resumen mensual generado automáticamente desde las ventas registradas.</string>
+    <string name="analytics_chart_title">Producción Mensual de %1$s</string>
+    <string name="analytics_axis_kg">Producción (kg)</string>
+    <string name="analytics_axis_cop">Valor (COP)</string>
+    <string name="analytics_axis_months">Meses</string>
+    <string name="analytics_series_kg">Cantidad en kilos</string>
+    <string name="analytics_series_value">Valor %1$s</string>
+    <string name="analytics_tap_hint">Toca las barras de un mes para ver el detalle.</string>
+    <string name="analytics_empty_title">Sin datos para %1$d</string>
+    <string name="analytics_empty_description">Registra ventas en la pestaña Ventas para generar los gráficos mensuales por tipo de café.</string>
 </resources>

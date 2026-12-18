@@ -1,5 +1,22 @@
 package com.aca.appmovil.ui.navigation
 
+import androidx.compose.material.icons.filled.BarChart
+import com.aca.appmovil.ui.production.CoffeeAnalyticsScreen
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.NavigationDrawerItemDefaults
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,20 +27,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Paid
 import androidx.compose.material.icons.filled.Payments
-import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,7 +53,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.aca.appmovil.R
 import com.aca.appmovil.domain.PayrollCalculator
 import com.aca.appmovil.domain.model.Worker
@@ -64,6 +74,8 @@ private const val PAYROLL_DESTINATION = "payroll"
 private const val PRODUCTION_DESTINATION = "production"
 private const val FARMS_DESTINATION = "farms"
 
+private const val ANALYTICS_DESTINATION = "analytics"
+
 @Composable
 fun GestCafeApp() {
     var isLoggedIn by rememberSaveable { mutableStateOf(false) }
@@ -80,6 +92,8 @@ private fun MainScaffold(onLogout: () -> Unit) {
     var selectedDestination by rememberSaveable {
         mutableStateOf(HOME_DESTINATION)
     }
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
     val historialPagos = remember { mutableStateListOf<PagoHistorial>() }
     var workers by remember { mutableStateOf(emptyList<Worker>()) }
     var copPerPoundByFarm by remember { mutableStateOf(emptyMap<String, String>()) }
@@ -92,236 +106,241 @@ private fun MainScaffold(onLogout: () -> Unit) {
         copPerPoundByFarm = configuredRates,
     )
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            if (selectedDestination != GESTION_DESTINATION && selectedDestination != HISTORIAL_DESTINATION) {
-                GestCafeTopBar(onProfileClick = onLogout)
-            }
-        },
-        bottomBar = {
-            NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.primary,
-                tonalElevation = 2.dp,
-            ) {
-                NavigationBarItem(
-                    selected = selectedDestination == HOME_DESTINATION,
-                    onClick = { selectedDestination = HOME_DESTINATION },
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Filled.Home,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    },
-                    label = {
-                        Text(
-                            text = stringResource(R.string.nav_home),
-                            fontSize = 10.5.sp,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = MaterialTheme.colorScheme.primary,
-                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    ),
-                )
-                NavigationBarItem(
-                    selected = selectedDestination == GESTION_DESTINATION,
-                    onClick = { selectedDestination = GESTION_DESTINATION },
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Filled.DateRange,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    },
-                    label = {
-                        Text(
-                            text = "Gestión",
-                            fontSize = 10.5.sp,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = MaterialTheme.colorScheme.primary,
-                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    ),
-                )
-                NavigationBarItem(
-                    selected = selectedDestination == HISTORIAL_DESTINATION,
-                    onClick = { selectedDestination = HISTORIAL_DESTINATION },
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Filled.Paid,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    },
-                    label = {
-                        Text(
-                            text = "Historial",
-                            fontSize = 10.5.sp,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = MaterialTheme.colorScheme.primary,
-                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    ),
-                )
-                NavigationBarItem(
-                    selected = selectedDestination == PAYROLL_DESTINATION,
-                    onClick = { selectedDestination = PAYROLL_DESTINATION },
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Filled.Payments,
-                            contentDescription = null,
-                        )
-                    },
-                    label = { Text(stringResource(R.string.nav_payroll)) },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = MaterialTheme.colorScheme.primary,
-                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    ),
-                )
-                NavigationBarItem(
-                    selected = selectedDestination == PRODUCTION_DESTINATION,
-                    onClick = { selectedDestination = PRODUCTION_DESTINATION },
-                    icon = {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.TrendingUp,
-                            contentDescription = null,
-                        )
-                    },
-                    label = { Text(stringResource(R.string.nav_production)) },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = MaterialTheme.colorScheme.primary,
-                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    ),
-                )
-                NavigationBarItem(
-                    selected = selectedDestination == FARMS_DESTINATION,
-                    onClick = { selectedDestination = FARMS_DESTINATION },
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Filled.Storefront,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    },
-                    label = {
-                        Text(
-                            text = stringResource(R.string.nav_farms),
-                            fontSize = 10.5.sp,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = MaterialTheme.colorScheme.primary,
-                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    ),
-                )
-            }
-        },
-    ) { innerPadding ->
-        when (selectedDestination) {
-            HOME_DESTINATION -> HomeScreen(
-                workers = workers,
-                estimatedPayment = estimatedPayroll,
-                modifier = Modifier.padding(innerPadding),
-            )
-            GESTION_DESTINATION -> GestionDiariaScreen(
-                modifier = Modifier.padding(innerPadding),
-                historialPagos = historialPagos,
-            )
-            HISTORIAL_DESTINATION -> HistorialPagosScreen(
-                historialPagos = historialPagos,
-                modifier = Modifier.padding(innerPadding),
-            )
-            PAYROLL_DESTINATION -> WeeklyPayrollScreen(
-                workers = workers,
-                copPerPoundByFarm = copPerPoundByFarm,
-                modifier = Modifier.padding(innerPadding),
-                onAddWorker = { name, farmName ->
-                    val trimmedFarmName = farmName.trim()
-                    val canonicalFarmName = workers
-                        .firstOrNull { it.farmName.equals(trimmedFarmName, ignoreCase = true) }
-                        ?.farmName
-                        ?: trimmedFarmName
-                    val nextId = (workers.maxOfOrNull { it.id } ?: 0) + 1
-                    workers = workers + Worker(
-                        id = nextId,
-                        name = name.trim(),
-                        farmName = canonicalFarmName,
+    val drawerColors = NavigationDrawerItemDefaults.colors(
+        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+        selectedIconColor = MaterialTheme.colorScheme.primary,
+        selectedTextColor = MaterialTheme.colorScheme.primary,
+        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+            ModalDrawerSheet {
+                Column(
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 12.dp),
+                ) {
+                    Text(
+                        text = "GestCafé",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
                     )
-                },
-                onRateChange = { farmName, value ->
-                    copPerPoundByFarm = copPerPoundByFarm + (farmName to value)
-                },
-                onRecordKilograms = { workerId, day, kilograms ->
-                    workers = workers.map { worker ->
-                        if (worker.id == workerId) {
-                            worker.copy(
-                                kilogramsByDay = worker.kilogramsByDay + (day to kilograms),
+                    HorizontalDivider(modifier = Modifier.padding(bottom = 8.dp))
+
+                    NavigationDrawerItem(
+                        selected = selectedDestination == HOME_DESTINATION,
+                        onClick = {
+                            selectedDestination = HOME_DESTINATION
+                            scope.launch { drawerState.close() }
+                        },
+                        icon = { Icon(Icons.Filled.Home, contentDescription = null) },
+                        label = { Text(stringResource(R.string.nav_home)) },
+                        colors = drawerColors,
+                        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+                    )
+                    NavigationDrawerItem(
+                        selected = selectedDestination == GESTION_DESTINATION,
+                        onClick = {
+                            selectedDestination = GESTION_DESTINATION
+                            scope.launch { drawerState.close() }
+                        },
+                        icon = { Icon(Icons.Filled.DateRange, contentDescription = null) },
+                        label = { Text("Gestión") },
+                        colors = drawerColors,
+                        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+                    )
+                    NavigationDrawerItem(
+                        selected = selectedDestination == HISTORIAL_DESTINATION,
+                        onClick = {
+                            selectedDestination = HISTORIAL_DESTINATION
+                            scope.launch { drawerState.close() }
+                        },
+                        icon = { Icon(Icons.Filled.Paid, contentDescription = null) },
+                        label = { Text("Historial") },
+                        colors = drawerColors,
+                        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+                    )
+                    NavigationDrawerItem(
+                        selected = selectedDestination == PAYROLL_DESTINATION,
+                        onClick = {
+                            selectedDestination = PAYROLL_DESTINATION
+                            scope.launch { drawerState.close() }
+                        },
+                        icon = { Icon(Icons.Filled.
+                        Payments, contentDescription = null) },
+                        label = { Text(stringResource(R.string.nav_payroll)) },
+                        colors = drawerColors,
+                        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+                    )
+                    NavigationDrawerItem(
+                        selected = selectedDestination == PRODUCTION_DESTINATION,
+                        onClick = {
+                            selectedDestination = PRODUCTION_DESTINATION
+                            scope.launch { drawerState.close() }
+                        },
+                        icon = {
+                            Icon(
+                                Icons.AutoMirrored.Filled.TrendingUp,
+                                contentDescription = null,
                             )
-                        } else {
-                            worker
+                        },
+                        label = { Text(stringResource(R.string.nav_production)) },
+                        colors = drawerColors,
+                        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+                    )
+                    NavigationDrawerItem(
+                        selected = selectedDestination == ANALYTICS_DESTINATION,
+                        onClick = {
+                            selectedDestination = ANALYTICS_DESTINATION
+                            scope.launch { drawerState.close() }
+                        },
+                        icon = { Icon(Icons.Filled.BarChart, contentDescription = null) },
+                        label = { Text("Gráficos / Estadísticas") },
+                        colors = drawerColors,
+                        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+                    )
+                }
+            }
+        },
+    ) {
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            topBar = {
+                if (selectedDestination != GESTION_DESTINATION && selectedDestination != HISTORIAL_DESTINATION) {
+                    GestCafeTopBar(
+                        onProfileClick = onLogout,
+                        onMenuClick = { scope.launch { drawerState.open() } },
+                    )
+                } else {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface,
+                        shadowElevation = 3.dp,
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .statusBarsPadding()
+                                .padding(horizontal = 8.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                                Icon(
+                                    imageVector = Icons.Filled.Menu,
+                                    contentDescription = "Abrir menú",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                            Text(
+                                text = if (selectedDestination == GESTION_DESTINATION) "Gestión" else "Historial",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
                         }
                     }
-                },
-            )
-            FARMS_DESTINATION -> EmptyFarmsScreen(modifier = Modifier.padding(innerPadding))
-            PRODUCTION_DESTINATION -> ProductionScreen(
-                sales = coffeeSales,
-                modifier = Modifier.padding(innerPadding),
-                onAddSale = { buyerName, soldOnDate, year, month, kilogramsByWeek, totalReceivedCop ->
-                    val nextId = (coffeeSales.maxOfOrNull { it.id } ?: 0) + 1
-                    coffeeSales = coffeeSales + CoffeeSale(
-                        id = nextId,
-                        buyerName = buyerName,
-                        soldOnDate = soldOnDate,
-                        year = year,
-                        month = month,
-                        kilogramsByWeek = kilogramsByWeek,
-                        totalReceivedCop = totalReceivedCop,
-                    )
-                },
-            )
-            else -> HomeScreen(
-                workers = workers,
-                estimatedPayment = estimatedPayroll,
-                modifier = Modifier.padding(innerPadding),
-            )
+                }
+            },
+        ) { innerPadding ->
+            when (selectedDestination) {
+                HOME_DESTINATION -> HomeScreen(
+                    workers = workers,
+                    estimatedPayment = estimatedPayroll,
+                    modifier = Modifier.padding(innerPadding),
+                )
+
+                GESTION_DESTINATION -> GestionDiariaScreen(
+                    modifier = Modifier.padding(innerPadding),
+                    historialPagos = historialPagos,
+                )
+
+                HISTORIAL_DESTINATION -> HistorialPagosScreen(
+                    historialPagos = historialPagos,
+                    modifier = Modifier.padding(innerPadding),
+                )
+
+                PAYROLL_DESTINATION -> WeeklyPayrollScreen(
+                    workers = workers,
+                    copPerPoundByFarm = copPerPoundByFarm,
+                    modifier = Modifier.padding(innerPadding),
+                    onAddWorker = { name, farmName ->
+                        val trimmedFarmName = farmName.trim()
+                        val canonicalFarmName = workers
+                            .firstOrNull {
+                                it.farmName.equals(
+                                    trimmedFarmName,
+                                    ignoreCase = true
+                                )
+                            }
+                            ?.farmName
+                            ?: trimmedFarmName
+                        val nextId = (workers.maxOfOrNull { it.id } ?: 0) + 1
+                        workers = workers + Worker(
+                            id = nextId,
+                            name = name.trim(),
+                            farmName = canonicalFarmName,
+                        )
+                    },
+                    onRateChange = { farmName, value ->
+                        copPerPoundByFarm = copPerPoundByFarm + (farmName to value)
+                    },
+                    onRecordKilograms = { workerId, day, kilograms ->
+                        workers = workers.map { worker ->
+                            if (worker.id == workerId) {
+                                worker.copy(
+                                    kilogramsByDay = worker.kilogramsByDay + (day to kilograms),
+                                )
+                            } else {
+                                worker
+                            }
+                        }
+                    },
+                )
+
+                FARMS_DESTINATION -> EmptyFarmsScreen(modifier = Modifier.padding(innerPadding))
+                PRODUCTION_DESTINATION -> ProductionScreen(
+                    sales = coffeeSales,
+                    modifier = Modifier.padding(innerPadding),
+                    onAddSale = { buyerName, coffeeType, soldOnDate, year, month, kilogramsByWeek, totalReceivedCop ->
+                        val nextId = (coffeeSales.maxOfOrNull { it.id } ?: 0) + 1
+                        coffeeSales = coffeeSales + CoffeeSale(
+                            id = nextId,
+                            coffeeType = coffeeType,
+                            buyerName = buyerName,
+                            soldOnDate = soldOnDate,
+                            year = year,
+                            month = month,
+                            kilogramsByWeek = kilogramsByWeek,
+                            totalReceivedCop = totalReceivedCop,
+
+                            )
+                    },
+                )
+
+                ANALYTICS_DESTINATION -> CoffeeAnalyticsScreen(
+                    sales = coffeeSales,
+                    modifier = Modifier.padding(innerPadding),
+                )
+
+                else -> HomeScreen(
+                    workers = workers,
+                    estimatedPayment = estimatedPayroll,
+                    modifier = Modifier.padding(innerPadding),
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun GestCafeTopBar(onProfileClick: () -> Unit) {
+private fun GestCafeTopBar(
+    onProfileClick: () -> Unit, onMenuClick: () -> Unit,
+
+    ) {
     val profileAction = stringResource(R.string.profile_demo_action)
 
     Surface(
@@ -331,12 +350,21 @@ private fun GestCafeTopBar(onProfileClick: () -> Unit) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .statusBarsPadding()
+                .padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 8.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                IconButton(onClick = onMenuClick) {
+                    Icon(
+                        imageVector = Icons.Filled.Menu,
+                        contentDescription = "Abrir menú",
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Spacer(modifier = Modifier.size(4.dp))
                 GestCafeWordmark(style = MaterialTheme.typography.titleLarge)
                 Spacer(modifier = Modifier.weight(1f))
                 IconButton(

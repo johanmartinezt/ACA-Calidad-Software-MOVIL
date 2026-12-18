@@ -47,12 +47,16 @@ import com.aca.appmovil.domain.model.ProductionWeek
 import java.math.BigDecimal
 import java.text.NumberFormat
 import java.util.Locale
+import androidx.compose.material3.FilterChip
+import com.aca.appmovil.domain.model.CoffeeType
+
 
 @Composable
 fun ProductionScreen(
     sales: List<CoffeeSale>,
     onAddSale: (
         buyerName: String,
+        coffeeType: CoffeeType,
         soldOnDate: String,
         year: Int,
         month: Int,
@@ -94,6 +98,7 @@ fun ProductionScreen(
             )
         }
 
+
         ProductionSummaryCard(totalKilograms = totalKilograms, saleCount = sales.size)
 
         Button(
@@ -134,7 +139,6 @@ fun ProductionScreen(
             sales.sortedByDescending { it.id }.forEach { sale -> SaleCard(sale) }
         }
     }
-
     if (showNewSaleDialog) {
         NewSaleDialog(
             year = year,
@@ -142,10 +146,11 @@ fun ProductionScreen(
             weeks = monthWeeks,
             knownBuyers = sales.map { it.buyerName }.distinct().sortedBy { it.lowercase() },
             onDismiss = { showNewSaleDialog = false },
-            onConfirm = { buyerName, kilogramsByWeek, totalReceivedCop ->
+            onConfirm = { buyerName, coffeeType, kilogramsByWeek, totalReceivedCop ->
                 // La fecha se obtiene del reloj del dispositivo al guardar la venta.
                 onAddSale(
                     buyerName,
+                    coffeeType,
                     ProductionCalendar.currentDateKey(),
                     year,
                     month,
@@ -170,7 +175,9 @@ private fun ProductionSummaryCard(totalKilograms: Double, saleCount: Int) {
                 .padding(18.dp),
             horizontalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(
+                modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 Text(
                     text = stringResource(R.string.production_total_kilograms),
                     style = MaterialTheme.typography.bodySmall,
@@ -186,7 +193,9 @@ private fun ProductionSummaryCard(totalKilograms: Double, saleCount: Int) {
                     color = MaterialTheme.colorScheme.onPrimary,
                 )
             }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(
+                modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 Text(
                     text = stringResource(R.string.production_sales_count),
                     style = MaterialTheme.typography.bodySmall,
@@ -220,15 +229,23 @@ private fun SaleCard(sale: CoffeeSale) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                text = stringResource(
-                    R.string.production_sale_title,
-                    sale.id,
-                    ProductionCalendar.monthLabel(sale.year, sale.month),
-                ),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = stringResource(
+                        R.string.production_sale_title,
+                        sale.id,
+                        ProductionCalendar.monthLabel(sale.year, sale.month),
+                    ),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                CoffeeTypeBadge(coffeeType = sale.coffeeType)
+            }
             Text(
                 text = stringResource(
                     R.string.production_sale_kilograms,
@@ -257,20 +274,19 @@ private fun SaleCard(sale: CoffeeSale) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            weeks.filter { (sale.kilogramsByWeek[it.number] ?: 0.0) > 0.0 }
-                .forEach { week ->
-                    Text(
-                        text = stringResource(
-                            R.string.production_week_amount,
-                            week.number,
-                            week.firstDayOfMonth,
-                            week.lastDayOfMonth,
-                            formatKilograms(sale.kilogramsByWeek[week.number] ?: 0.0),
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+            weeks.filter { (sale.kilogramsByWeek[it.number] ?: 0.0) > 0.0 }.forEach { week ->
+                Text(
+                    text = stringResource(
+                        R.string.production_week_amount,
+                        week.number,
+                        week.firstDayOfMonth,
+                        week.lastDayOfMonth,
+                        formatKilograms(sale.kilogramsByWeek[week.number] ?: 0.0),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
@@ -318,11 +334,13 @@ private fun NewSaleDialog(
     onDismiss: () -> Unit,
     onConfirm: (
         buyerName: String,
+        coffeeType: CoffeeType,
         kilogramsByWeek: Map<Int, Double>,
         totalReceivedCop: BigDecimal,
     ) -> Unit,
 ) {
     var buyerName by rememberSaveable { mutableStateOf("") }
+    var selectedCoffeeType by remember { mutableStateOf<CoffeeType?>(null) }
     var buyerMenuExpanded by remember { mutableStateOf(false) }
     var kilogramsInputs by remember { mutableStateOf(weeks.associate { it.number to "" }) }
     var totalReceivedInput by remember { mutableStateOf("") }
@@ -345,9 +363,23 @@ private fun NewSaleDialog(
                     text = stringResource(
                         R.string.production_month_label,
                         ProductionCalendar.monthLabel(year, month),
+                        CoffeeTypeSelector(
+                            selectedCoffeeType = selectedCoffeeType,
+                            onSelect = { type ->
+                                selectedCoffeeType = type
+                                validationError = null
+                            },
+                        )
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
+                )
+                CoffeeTypeSelector(
+                    selectedCoffeeType = selectedCoffeeType,
+                    onSelect = { type ->
+                        selectedCoffeeType = type
+                        validationError = null
+                    },
                 )
                 OutlinedTextField(
                     value = buyerName,
@@ -355,6 +387,7 @@ private fun NewSaleDialog(
                         buyerName = it
                         validationError = null
                     },
+
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.production_buyer_label)) },
                     supportingText = {
@@ -463,11 +496,14 @@ private fun NewSaleDialog(
         confirmButton = {
             TextButton(
                 onClick = {
+                    val coffeeType = selectedCoffeeType
+
                     val parsedKilograms = kilogramsInputs.mapValues { (_, input) ->
                         input.toDecimalOrNull()
                     }
                     val hasInvalidKilograms = parsedKilograms.values.any { value ->
-                        value != null && (value < BigDecimal.ZERO || !value.toDouble().isFinite())
+                        value != null && (value < BigDecimal.ZERO || !value.toDouble()
+                            .isFinite())
                     } || kilogramsInputs.any { (weekNumber, input) ->
                         input.isNotBlank() && parsedKilograms[weekNumber] == null
                     }
@@ -477,19 +513,29 @@ private fun NewSaleDialog(
                     val totalReceived = totalReceivedInput.toDecimalOrNull()
 
                     when {
+                        coffeeType == null -> {
+                            validationError = R.string.production_coffee_type_required
+                        }
+
                         buyerName.isBlank() -> {
                             validationError = R.string.production_buyer_required
                         }
+
                         hasInvalidKilograms -> {
                             validationError = R.string.production_invalid_week_kilograms
                         }
+
                         kilogramsByWeek.values.none { it > 0.0 } -> {
                             validationError = R.string.production_requires_kilograms
                         }
+
                         totalReceived == null || totalReceived <= BigDecimal.ZERO -> {
                             validationError = R.string.production_invalid_sale_value
                         }
-                        else -> onConfirm(buyerName.trim(), kilogramsByWeek, totalReceived)
+
+                        else -> onConfirm(
+                            buyerName.trim(), coffeeType, kilogramsByWeek, totalReceived,
+                        )
                     }
                 },
             ) {
@@ -504,23 +550,49 @@ private fun NewSaleDialog(
     )
 }
 
-private fun String.toDecimalOrNull(): BigDecimal? = trim()
-    .takeIf { it.isNotEmpty() }
-    ?.replace(',', '.')
-    ?.toBigDecimalOrNull()
+private fun String.toDecimalOrNull(): BigDecimal? =
+    trim().takeIf { it.isNotEmpty() }?.replace(',', '.')?.toBigDecimalOrNull()
 
-private fun formatKilograms(value: Double): String = NumberFormat
-    .getNumberInstance(Locale.forLanguageTag("es-CO"))
-    .apply {
+internal fun formatKilograms(value: Double): String =
+    NumberFormat.getNumberInstance(Locale.forLanguageTag("es-CO")).apply {
         minimumFractionDigits = 0
         maximumFractionDigits = 2
-    }
-    .format(value)
+    }.format(value)
 
-private fun formatCop(value: BigDecimal): String = NumberFormat
-    .getNumberInstance(Locale.forLanguageTag("es-CO"))
-    .apply {
+internal fun formatCop(value: BigDecimal): String =
+    NumberFormat.getNumberInstance(Locale.forLanguageTag("es-CO")).apply {
         minimumFractionDigits = 0
         maximumFractionDigits = 0
+    }.format(value)
+
+
+@Composable
+private fun CoffeeTypeSelector(
+    selectedCoffeeType: CoffeeType?,
+    onSelect: (CoffeeType) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = stringResource(R.string.coffee_type_label),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(
+                selected = selectedCoffeeType == CoffeeType.CAFE_VERDE,
+                onClick = { onSelect(CoffeeType.CAFE_VERDE) },
+                label = { Text(stringResource(R.string.coffee_type_green)) },
+            )
+            FilterChip(
+                selected = selectedCoffeeType == CoffeeType.CAFE_SECO,
+                onClick = { onSelect(CoffeeType.CAFE_SECO) },
+                label = { Text(stringResource(R.string.coffee_type_dry)) },
+            )
+        }
+        FilterChip(
+            selected = selectedCoffeeType == CoffeeType.PASILLA,
+            onClick = { onSelect(CoffeeType.PASILLA) },
+            label = { Text(stringResource(R.string.coffee_type_pasilla)) },
+        )
     }
-    .format(value)
+}
