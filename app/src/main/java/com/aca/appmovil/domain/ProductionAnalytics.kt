@@ -33,7 +33,7 @@ object ProductionAnalytics {
     private val spanishColombiaLocale = Locale.forLanguageTag("es-CO")
 
     fun availableYears(sales: List<CoffeeSale>, currentYear: Int): List<Int> =
-        (sales.map { it.year } + currentYear).distinct().sortedDescending()
+        (sales.map { it.details.year } + currentYear).distinct().sortedDescending()
 
     /**
      * Construye un gráfico por cada tipo de café que tenga ventas en [year].
@@ -44,24 +44,24 @@ object ProductionAnalytics {
         year: Int,
         axisSteps: Int = 5,
     ): List<CoffeeTypeChartData> {
-        val salesInYear = sales.filter { it.year == year }
+        val salesInYear = sales.filter { it.details.year == year }
         if (salesInYear.isEmpty()) return emptyList()
 
         return CoffeeType.entries.mapNotNull { type ->
-            val typeSales = salesInYear.filter { it.coffeeType == type }
+            val typeSales = salesInYear.filter { it.details.coffeeType == type }
             if (typeSales.isEmpty()) return@mapNotNull null
 
             val monthlyStats = typeSales
-                .groupBy { it.month }
+                .groupBy { it.details.month }
                 .entries
                 .sortedBy { it.key }
                 .map { (month, monthSales) ->
                     MonthlyCoffeeStat(
                         year = year,
                         month = month,
-                        totalKilograms = monthSales.sumOf { it.totalKilograms },
+                        totalKilograms = monthSales.sumOf { it.details.quantityKg },
                         totalCop = monthSales.fold(BigDecimal.ZERO) { acc, sale ->
-                            acc.add(sale.totalReceivedCop)
+                            acc.add(sale.details.totalValueCop)
                         },
                     )
                 }
@@ -78,6 +78,23 @@ object ProductionAnalytics {
                 axisSteps = axisSteps,
             )
         }
+    }
+
+    fun chartsFromMonthlyStats(
+        year: Int,
+        statsByType: Map<CoffeeType, List<MonthlyCoffeeStat>>,
+        axisSteps: Int = 5,
+    ): List<CoffeeTypeChartData> = CoffeeType.entries.mapNotNull { type ->
+        val stats = statsByType[type].orEmpty().sortedBy { it.month }
+        if (stats.isEmpty()) return@mapNotNull null
+        CoffeeTypeChartData(
+            coffeeType = type,
+            year = year,
+            monthlyStats = stats,
+            kgAxisMax = calculateNiceMax(stats.maxOf { it.totalKilograms }, axisSteps),
+            copAxisMax = calculateNiceMax(stats.maxOf { it.totalCop.toDouble() }, axisSteps),
+            axisSteps = axisSteps,
+        )
     }
 
     fun monthLabelUppercase(year: Int, month: Int, abbreviated: Boolean = false): String {

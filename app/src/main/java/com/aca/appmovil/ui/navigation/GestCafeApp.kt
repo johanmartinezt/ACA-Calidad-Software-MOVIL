@@ -16,6 +16,8 @@ import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -39,6 +41,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -55,17 +58,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.aca.appmovil.R
 import com.aca.appmovil.domain.PayrollCalculator
+import com.aca.appmovil.data.SalesRepositoryFactory
+import com.aca.appmovil.domain.model.AppSession
 import com.aca.appmovil.domain.model.Worker
-import com.aca.appmovil.domain.model.CoffeeSale
 import com.aca.appmovil.ui.auth.LoginScreen
+import com.aca.appmovil.ui.auth.AuthViewModel
 import com.aca.appmovil.ui.components.GestCafeWordmark
-import com.aca.appmovil.ui.farms.EmptyFarmsScreen
+import com.aca.appmovil.ui.farms.FarmsScreen
 import com.aca.appmovil.ui.home.GestionDiariaScreen
 import com.aca.appmovil.ui.home.HistorialPagosScreen
 import com.aca.appmovil.ui.home.HomeScreen
 import com.aca.appmovil.ui.home.PagoHistorial
 import com.aca.appmovil.ui.payroll.WeeklyPayrollScreen
 import com.aca.appmovil.ui.production.ProductionScreen
+import com.aca.appmovil.ui.production.SalesViewModel
 
 private const val HOME_DESTINATION = "home"
 private const val GESTION_DESTINATION = "gestion"
@@ -78,17 +84,22 @@ private const val ANALYTICS_DESTINATION = "analytics"
 
 @Composable
 fun GestCafeApp() {
-    var isLoggedIn by rememberSaveable { mutableStateOf(false) }
-
-    if (isLoggedIn) {
-        MainScaffold(onLogout = { isLoggedIn = false })
+    val authViewModel: AuthViewModel = viewModel(factory = AuthViewModel.Factory)
+    val authState by authViewModel.state.collectAsStateWithLifecycle()
+    val session = authState.session
+    if (session != null) {
+        MainScaffold(session = session, onLogout = authViewModel::logout)
     } else {
-        LoginScreen(onLogin = { isLoggedIn = true })
+        LoginScreen(
+            onLogin = authViewModel::login,
+            isLoading = authState.isLoading,
+            errorMessage = authState.error,
+        )
     }
 }
 
 @Composable
-private fun MainScaffold(onLogout: () -> Unit) {
+private fun MainScaffold(session: AppSession, onLogout: () -> Unit) {
     var selectedDestination by rememberSaveable {
         mutableStateOf(HOME_DESTINATION)
     }
@@ -97,7 +108,15 @@ private fun MainScaffold(onLogout: () -> Unit) {
     val historialPagos = remember { mutableStateListOf<PagoHistorial>() }
     var workers by remember { mutableStateOf(emptyList<Worker>()) }
     var copPerPoundByFarm by remember { mutableStateOf(emptyMap<String, String>()) }
-    var coffeeSales by remember { mutableStateOf(emptyList<CoffeeSale>()) }
+    val salesViewModel: SalesViewModel = viewModel()
+    val salesState by salesViewModel.state.collectAsStateWithLifecycle()
+    val selectedFarm = salesState.selectedFarm
+    LaunchedEffect(session) {
+        salesViewModel.startSession(SalesRepositoryFactory.create(session))
+    }
+    LaunchedEffect(selectedDestination) {
+        if (selectedDestination == ANALYTICS_DESTINATION) salesViewModel.refreshStatistics()
+    }
     val configuredRates = copPerPoundByFarm.mapNotNull { (farmName, rawRate) ->
         rawRate.toLongOrNull()?.let { farmName to it }
     }.toMap()
@@ -213,7 +232,14 @@ private fun MainScaffold(onLogout: () -> Unit) {
             topBar = {
                 if (selectedDestination != GESTION_DESTINATION && selectedDestination != HISTORIAL_DESTINATION) {
                     GestCafeTopBar(
-                        onProfileClick = onLogout,
+                        farmName = if (selectedDestination == PRODUCTION_DESTINATION ||
+                            selectedDestination == ANALYTICS_DESTINATION
+                        ) selectedFarm?.name ?: "Sin finca seleccionada"
+                        else stringResource(R.string.mock_farm_name),
+                        onProfileClick = {
+                            salesViewModel.clearSession()
+                            onLogout()
+                        },
                         onMenuClick = { scope.launch { drawerState.open() } },
                     )
                 } else {
@@ -301,29 +327,34 @@ private fun MainScaffold(onLogout: () -> Unit) {
                     },
                 )
 
-                FARMS_DESTINATION -> EmptyFarmsScreen(modifier = Modifier.padding(innerPadding))
-                PRODUCTION_DESTINATION -> ProductionScreen(
-                    sales = coffeeSales,
+                FARMS_DESTINATION -> FarmsScreen(
+                    farms = salesState.farms,
                     modifier = Modifier.padding(innerPadding),
-                    onAddSale = { buyerName, coffeeType, soldOnDate, year, month, kilogramsByWeek, totalReceivedCop ->
-                        val nextId = (coffeeSales.maxOfOrNull { it.id } ?: 0) + 1
-                        coffeeSales = coffeeSales + CoffeeSale(
-                            id = nextId,
-                            coffeeType = coffeeType,
-                            buyerName = buyerName,
-                            soldOnDate = soldOnDate,
-                            year = year,
-                            month = month,
-                            kilogramsByWeek = kilogramsByWeek,
-                            totalReceivedCop = totalReceivedCop,
-
-                            )
-                    },
+                )
+                PRODUCTION_DESTINATION -> if (selectedFarm == null) {
+                    FarmsScreen(salesState.farms, Modifier.padding(innerPadding))
+                } else ProductionScreen(
+                    farms = salesState.farms,
+                    selectedFarm = selectedFarm,
+                    sales = salesState.sales,
+                    modifier = Modifier.padding(innerPadding),
+                    statusMessage = salesState.salesError,
+                    isLoading = salesState.salesLoading,
+                    onFarmSelected = salesViewModel::selectFarm,
+                    onSaveSale = salesViewModel::saveSale,
                 )
 
-                ANALYTICS_DESTINATION -> CoffeeAnalyticsScreen(
-                    sales = coffeeSales,
+                ANALYTICS_DESTINATION -> if (selectedFarm == null) {
+                    FarmsScreen(salesState.farms, Modifier.padding(innerPadding))
+                } else CoffeeAnalyticsScreen(
+                    farmName = selectedFarm.name,
+                    sales = salesState.sales,
                     modifier = Modifier.padding(innerPadding),
+                    remoteCharts = salesState.charts,
+                    onYearSelected = salesViewModel::selectYear,
+                    statusMessage = salesState.analyticsError,
+                    isLoading = salesState.analyticsLoading,
+                    selectedYear = salesState.selectedYear,
                 )
 
                 else -> HomeScreen(
@@ -338,9 +369,10 @@ private fun MainScaffold(onLogout: () -> Unit) {
 
 @Composable
 private fun GestCafeTopBar(
-    onProfileClick: () -> Unit, onMenuClick: () -> Unit,
-
-    ) {
+    farmName: String,
+    onProfileClick: () -> Unit,
+    onMenuClick: () -> Unit,
+) {
     val profileAction = stringResource(R.string.profile_demo_action)
 
     Surface(
@@ -406,7 +438,7 @@ private fun GestCafeTopBar(
                         modifier = Modifier.size(18.dp),
                     )
                     Text(
-                        text = stringResource(R.string.mock_farm_name),
+                        text = farmName,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                     )

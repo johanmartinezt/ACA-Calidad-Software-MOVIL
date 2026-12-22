@@ -16,10 +16,14 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
+        val gestcafeApiUrl = providers.gradleProperty("gestcafeApiUrl").orNull
+            ?: "https://gestcafe-backend.onrender.com/"
+        buildConfigField("String", "GESTCAFE_API_URL", "\"${gestcafeApiUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
     }
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     compileOptions {
@@ -44,5 +48,10 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.10.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
+    implementation("com.google.code.gson:gson:2.11.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
+    testImplementation("junit:junit:4.13.2")
 }

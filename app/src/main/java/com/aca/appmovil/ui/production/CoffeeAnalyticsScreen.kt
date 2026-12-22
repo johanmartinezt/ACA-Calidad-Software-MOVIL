@@ -72,11 +72,23 @@
     /** Pantalla independiente (útil para Preview o navegación directa). */
     @Composable
     fun CoffeeAnalyticsScreen(
+        farmName: String,
         sales: List<CoffeeSale>,
         modifier: Modifier = Modifier,
+        remoteCharts: List<CoffeeTypeChartData>? = null,
+        onYearSelected: (Int) -> Unit = {},
+        statusMessage: String? = null,
+        isLoading: Boolean = false,
+        selectedYear: Int? = null,
     ) {
         CoffeeAnalyticsContent(
+            farmName = farmName,
             sales = sales,
+            remoteCharts = remoteCharts,
+            onYearSelected = onYearSelected,
+            statusMessage = statusMessage,
+            isLoading = isLoading,
+            selectedYear = selectedYear,
             modifier = modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
@@ -87,18 +99,25 @@
     /** Contenido reutilizable dentro de ProductionScreen sin scroll anidado. */
     @Composable
     internal fun CoffeeAnalyticsContent(
+        farmName: String,
         sales: List<CoffeeSale>,
         modifier: Modifier = Modifier,
+        remoteCharts: List<CoffeeTypeChartData>? = null,
+        onYearSelected: (Int) -> Unit = {},
+        statusMessage: String? = null,
+        isLoading: Boolean = false,
+        selectedYear: Int? = null,
     ) {
         val currentYear = remember { ProductionCalendar.currentYearMonthAndDay().first }
         val availableYears = remember(sales, currentYear) {
             ProductionAnalytics.availableYears(sales, currentYear)
         }
-        var selectedYear by rememberSaveable { mutableStateOf(currentYear) }
-        val activeYear = if (selectedYear in availableYears) selectedYear else availableYears.first()
+        var localYear by rememberSaveable { mutableStateOf(currentYear) }
+        val activeYear = (selectedYear ?: localYear).takeIf { it in availableYears }
+            ?: availableYears.first()
         var yearMenuExpanded by remember { mutableStateOf(false) }
 
-        val charts = remember(sales, activeYear) {
+        val charts = remoteCharts ?: remember(sales, activeYear) {
             ProductionAnalytics.chartsForYear(sales, activeYear)
         }
 
@@ -118,7 +137,7 @@
                     Text(
                         text = stringResource(
                             R.string.analytics_title,
-                            stringResource(R.string.mock_farm_name),
+                            farmName,
                         ),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
@@ -153,7 +172,8 @@
                             DropdownMenuItem(
                                 text = { Text(year.toString()) },
                                 onClick = {
-                                    selectedYear = year
+                                    localYear = year
+                                    onYearSelected(year)
                                     yearMenuExpanded = false
                                 },
                             )
@@ -162,7 +182,12 @@
                 }
             }
 
-            if (charts.isEmpty()) {
+            if (statusMessage != null) {
+                Text(statusMessage, color = MaterialTheme.colorScheme.error)
+            }
+            if (isLoading) {
+                Text("Cargando estadísticas…", style = MaterialTheme.typography.bodyMedium)
+            } else if (charts.isEmpty()) {
                 EmptyAnalyticsCard(year = activeYear)
             } else {
                 charts.forEach { chartData ->
