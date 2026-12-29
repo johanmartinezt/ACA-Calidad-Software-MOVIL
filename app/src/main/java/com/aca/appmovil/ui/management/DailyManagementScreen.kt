@@ -97,7 +97,7 @@ fun DailyManagementScreen(
                     })
                 }
             }
-            Text("Precio temporal de esta sesión; la web tampoco lo guarda en la API.", style = MaterialTheme.typography.bodySmall)
+            Text("Este precio se mantiene durante la sesión actual y no se guarda en el servidor.", style = MaterialTheme.typography.bodySmall)
         }
         if (state.loading) Text("Cargando semana y trabajadores...")
         if (state.saving) Text("Guardando en GestCafé...")
@@ -141,7 +141,7 @@ fun DailyManagementScreen(
                         Text(worker.name, style = MaterialTheme.typography.titleMedium)
                         Text("${worker.kilograms} kg · adelantos: ${money.format(worker.advancesCop)}")
                         if (worker.kilograms > 0) {
-                            Text("Pago según la web: ${money.format(ArrobaPayment.amountCop(worker.kilograms, state.pricePerArrobaCop))}")
+                            Text("Pago calculado: ${money.format(ArrobaPayment.amountCop(worker.kilograms, state.pricePerArrobaCop))}")
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(onClick = { action = ManagementAction.Kilograms(worker.assignmentId) }, enabled = !busy) {
@@ -210,7 +210,7 @@ fun DailyManagementScreen(
                 onDismissRequest = { action = null },
                 title = { Text("Confirmar pago") },
                 text = {
-                    Text("${worker.name}: ${money.format(ArrobaPayment.amountCop(worker.kilograms, state.pricePerArrobaCop))}. Como en la web, los adelantos se muestran aparte y no se descuentan de este valor.")
+                    Text("${worker.name}: ${money.format(ArrobaPayment.amountCop(worker.kilograms, state.pricePerArrobaCop))}. Los adelantos se registran por separado y no se descuentan automáticamente de este pago.")
                 },
                 confirmButton = {
                     Button(onClick = { onRecordPayment(worker.assignmentId) }, enabled = !busy) { Text("Pagar") }

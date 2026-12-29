@@ -1,6 +1,6 @@
 # GestCafé móvil
 
-Aplicación Android en Kotlin y Jetpack Compose para gestionar fincas cafeteras. Usa la API del sistema GestCafé, compartida con la aplicación web.
+Aplicación Android en Kotlin y Jetpack Compose para gestionar fincas cafeteras mediante la API de GestCafé.
 
 ## Requisitos
 
@@ -39,7 +39,7 @@ La URL predeterminada de la API se define en `app/build.gradle.kts`. Para usar o
 - Historial de pagos por finca y página.
 - Registro, edición, consulta y estadísticas de ventas de café.
 
-Después de guardar, las pantallas de fincas, gestión diaria y ventas vuelven a consultar el servidor. La pantalla de ventas también se actualiza al abrirla o pulsar «Actualizar ventas», para ver cambios hechos desde la web. El precio de recolección por arroba sigue el comportamiento actual de la web: inicia en 10.000 COP y se elige localmente durante la sesión. La API todavía no ofrece una tarifa compartida entre dispositivos.
+Después de guardar, las pantallas de fincas, gestión diaria y ventas vuelven a consultar el servidor. La pantalla de ventas también se actualiza al abrirla o pulsar «Actualizar ventas», para ver cambios hechos desde otros dispositivos. El precio de recolección por arroba inicia en 10.000 COP y se puede cambiar durante la sesión. La API todavía no ofrece una tarifa compartida entre dispositivos.
 
 ## Organización del código
 
