@@ -6,7 +6,7 @@ import org.junit.Test
 
 class ArrobaPaymentTest {
     @Test
-    fun usesWebFormulaForPricePerArroba() {
+    fun calculatesPaymentUsingPricePerArroba() {
         assertEquals(4_000L, ArrobaPayment.amountCop(5, 10_000))
     }
 
