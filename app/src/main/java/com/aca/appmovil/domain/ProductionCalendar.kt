@@ -1,11 +1,9 @@
 package com.aca.appmovil.domain
 
 import com.aca.appmovil.domain.model.ProductionWeek
-import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 
-/** Construye semanas calendario de lunes a domingo y las recorta al mes. */
 object ProductionCalendar {
     fun currentYearMonthAndDay(): Triple<Int, Int, Int> {
         val calendar = Calendar.getInstance()
@@ -47,11 +45,6 @@ object ProductionCalendar {
         }
     }
 
-    fun weeksElapsedInCurrentMonth(): List<ProductionWeek> {
-        val (year, month, day) = currentYearMonthAndDay()
-        return weeksElapsedInMonth(year, month, day)
-    }
-
     fun weeksElapsedInMonth(year: Int, month: Int, day: Int): List<ProductionWeek> {
         val weeks = weeksOfMonth(year, month)
         val currentWeekNumber = weeks.firstOrNull { week ->
@@ -59,16 +52,4 @@ object ProductionCalendar {
         }?.number ?: weeks.size
         return weeks.take(currentWeekNumber)
     }
-
-    fun monthLabel(year: Int, month: Int): String {
-        val calendar = Calendar.getInstance().apply {
-            set(Calendar.YEAR, year)
-            set(Calendar.MONTH, month - 1)
-            set(Calendar.DAY_OF_MONTH, 1)
-        }
-        val locale = Locale.forLanguageTag("es-CO")
-        val label = SimpleDateFormat("MMMM yyyy", locale).format(calendar.time)
-        return label.replaceFirstChar { character -> character.titlecase(locale) }
-    }
-
 }

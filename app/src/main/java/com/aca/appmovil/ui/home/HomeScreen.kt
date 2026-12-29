@@ -32,18 +32,20 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.aca.appmovil.R
-import com.aca.appmovil.domain.model.Worker
+import com.aca.appmovil.domain.model.AssignedWorker
 import java.math.BigDecimal
 import java.text.NumberFormat
 import java.util.Locale
 
 @Composable
 fun HomeScreen(
-    workers: List<Worker>,
+    assignments: List<AssignedWorker>,
     estimatedPayment: BigDecimal?,
+    weekActive: Boolean,
+    farmName: String?,
     modifier: Modifier = Modifier,
 ) {
-    val totalKilograms = workers.sumOf { it.weeklyKilograms }
+    val totalKilograms = assignments.sumOf { it.kilograms }.toDouble()
 
     Column(
         modifier = modifier
@@ -52,7 +54,7 @@ fun HomeScreen(
             .padding(horizontal = 16.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        WelcomeCard()
+        WelcomeCard(farmName)
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -64,7 +66,7 @@ fun HomeScreen(
                 fontWeight = FontWeight.Bold,
             )
             Text(
-                text = stringResource(R.string.home_session_data_label),
+                text = if (weekActive) "Semana activa" else "Sin semana activa",
                 modifier = Modifier.padding(start = 8.dp),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.secondary,
@@ -76,7 +78,7 @@ fun HomeScreen(
                 modifier = Modifier.weight(1f),
                 title = stringResource(R.string.metric_coffee_label),
                 value = stringResource(
-                    R.string.payroll_kilograms_value,
+                    R.string.metric_kilograms_value,
                     formatKilograms(totalKilograms),
                 ),
                 icon = Icons.Filled.LocalCafe,
@@ -84,7 +86,7 @@ fun HomeScreen(
             MetricCard(
                 modifier = Modifier.weight(1f),
                 title = stringResource(R.string.metric_workers_label),
-                value = workers.size.toString(),
+                value = assignments.size.toString(),
                 icon = Icons.Filled.Groups,
             )
         }
@@ -94,7 +96,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun WelcomeCard() {
+private fun WelcomeCard(farmName: String?) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -117,7 +119,7 @@ private fun WelcomeCard() {
             modifier = Modifier.size(30.dp),
         )
         Text(
-            text = stringResource(R.string.home_welcome_title),
+            text = stringResource(R.string.home_welcome_title, farmName ?: "GestCafé"),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = Color.White,
