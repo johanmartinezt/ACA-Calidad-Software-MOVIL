@@ -32,9 +32,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.aca.appmovil.R
+import com.aca.appmovil.domain.model.AssignedWorker
+import java.math.BigDecimal
+import java.text.NumberFormat
+import java.util.Locale
 
 @Composable
-fun HomeScreen(modifier: Modifier = Modifier) {
+fun HomeScreen(
+    assignments: List<AssignedWorker>,
+    estimatedPayment: BigDecimal?,
+    weekActive: Boolean,
+    farmName: String?,
+    modifier: Modifier = Modifier,
+) {
+    val totalKilograms = assignments.sumOf { it.kilograms }.toDouble()
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -42,7 +54,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
             .padding(horizontal = 16.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        WelcomeCard()
+        WelcomeCard(farmName)
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -54,7 +66,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                 fontWeight = FontWeight.Bold,
             )
             Text(
-                text = stringResource(R.string.mock_data_label),
+                text = if (weekActive) "Semana activa" else "Sin semana activa",
                 modifier = Modifier.padding(start = 8.dp),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.secondary,
@@ -65,23 +77,26 @@ fun HomeScreen(modifier: Modifier = Modifier) {
             MetricCard(
                 modifier = Modifier.weight(1f),
                 title = stringResource(R.string.metric_coffee_label),
-                value = stringResource(R.string.metric_coffee_value),
+                value = stringResource(
+                    R.string.metric_kilograms_value,
+                    formatKilograms(totalKilograms),
+                ),
                 icon = Icons.Filled.LocalCafe,
             )
             MetricCard(
                 modifier = Modifier.weight(1f),
                 title = stringResource(R.string.metric_workers_label),
-                value = stringResource(R.string.metric_workers_value),
+                value = assignments.size.toString(),
                 icon = Icons.Filled.Groups,
             )
         }
 
-        PayrollSummaryCard()
+        PayrollSummaryCard(estimatedPayment = estimatedPayment)
     }
 }
 
 @Composable
-private fun WelcomeCard() {
+private fun WelcomeCard(farmName: String?) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -104,7 +119,7 @@ private fun WelcomeCard() {
             modifier = Modifier.size(30.dp),
         )
         Text(
-            text = stringResource(R.string.home_welcome_title),
+            text = stringResource(R.string.home_welcome_title, farmName ?: "GestCafé"),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = Color.White,
@@ -159,7 +174,21 @@ private fun MetricCard(
 }
 
 @Composable
-private fun PayrollSummaryCard() {
+private fun PayrollSummaryCard(estimatedPayment: BigDecimal?) {
+    val paymentText = if (estimatedPayment != null) {
+        stringResource(
+            R.string.metric_payroll_value,
+            formatCop(estimatedPayment),
+        )
+    } else {
+        stringResource(R.string.metric_payroll_pending)
+    }
+    val periodText = if (estimatedPayment != null) {
+        stringResource(R.string.metric_payroll_period)
+    } else {
+        stringResource(R.string.metric_payroll_pending_detail)
+    }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -183,13 +212,13 @@ private fun PayrollSummaryCard() {
                     color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.86f),
                 )
                 Text(
-                    text = stringResource(R.string.metric_payroll_value),
+                    text = paymentText,
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onPrimary,
                 )
                 Text(
-                    text = stringResource(R.string.metric_payroll_period),
+                    text = periodText,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.78f),
                 )
@@ -203,3 +232,19 @@ private fun PayrollSummaryCard() {
         }
     }
 }
+
+private fun formatKilograms(value: Double): String = NumberFormat
+    .getNumberInstance(Locale.forLanguageTag("es-CO"))
+    .apply {
+        minimumFractionDigits = 0
+        maximumFractionDigits = 2
+    }
+    .format(value)
+
+private fun formatCop(value: BigDecimal): String = NumberFormat
+    .getNumberInstance(Locale.forLanguageTag("es-CO"))
+    .apply {
+        minimumFractionDigits = 0
+        maximumFractionDigits = 0
+    }
+    .format(value)

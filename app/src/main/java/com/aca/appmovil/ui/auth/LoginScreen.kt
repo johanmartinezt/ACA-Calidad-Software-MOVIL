@@ -25,6 +25,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,11 +42,16 @@ import com.aca.appmovil.R
 import com.aca.appmovil.ui.components.GestCafeWordmark
 
 @Composable
-fun LoginScreen(onLogin: () -> Unit) {
-    var email by rememberSaveable { mutableStateOf("") }
-    var password by rememberSaveable { mutableStateOf("") }
+fun LoginScreen(
+    onLogin: (identification: String, password: String) -> Unit,
+    isLoading: Boolean,
+    errorMessage: String?,
+) {
+    var identification by rememberSaveable { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
     var showRequiredError by rememberSaveable { mutableStateOf(false) }
+    val validIdentification = identification.isNotBlank() && identification.all { it in '0'..'9' }
 
     Column(
         modifier = Modifier
@@ -60,7 +66,7 @@ fun LoginScreen(onLogin: () -> Unit) {
             imageVector = Icons.Filled.LocalCafe,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.secondary,
-            modifier = Modifier.size(48.dp),
+            modifier = Modifier.size(44.dp),
         )
         Spacer(modifier = Modifier.height(8.dp))
         GestCafeWordmark(style = MaterialTheme.typography.headlineLarge)
@@ -99,17 +105,17 @@ fun LoginScreen(onLogin: () -> Unit) {
                 )
 
                 OutlinedTextField(
-                    value = email,
+                    value = identification,
                     onValueChange = {
-                        email = it
+                        identification = it
                         showRequiredError = false
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.login_email_label)) },
+                    label = { Text(stringResource(R.string.login_identification_label)) },
                     singleLine = true,
-                    isError = showRequiredError && email.isBlank(),
+                    isError = showRequiredError && !validIdentification,
                     keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Email,
+                        keyboardType = KeyboardType.Number,
                         imeAction = ImeAction.Next,
                     ),
                 )
@@ -155,32 +161,35 @@ fun LoginScreen(onLogin: () -> Unit) {
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
+                if (errorMessage != null) {
+                    Text(
+                        text = errorMessage,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
 
                 Button(
                     onClick = {
-                        if (email.isBlank() || password.isBlank()) {
+                        if (!validIdentification || password.isBlank()) {
                             showRequiredError = true
                         } else {
-                            onLogin()
+                            onLogin(identification.trim(), password)
                         }
                     },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp),
+                    enabled = !isLoading,
                     shape = RoundedCornerShape(14.dp),
                 ) {
                     Text(
-                        text = stringResource(R.string.login_button),
+                        text = if (isLoading) "Iniciando sesión…"
+                        else stringResource(R.string.login_button),
                         style = MaterialTheme.typography.titleMedium,
                     )
                 }
 
-                Text(
-                    text = stringResource(R.string.login_demo_notice),
-                    modifier = Modifier.fillMaxWidth(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         }
     }
