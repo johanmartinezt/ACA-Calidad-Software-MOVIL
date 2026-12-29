@@ -2,7 +2,7 @@ package com.aca.appmovil.ui.management
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -30,6 +30,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.aca.appmovil.domain.ArrobaPayment
 import com.aca.appmovil.domain.model.Farm
+import com.aca.appmovil.ui.components.EmptyStateCard
+import com.aca.appmovil.ui.components.FeedbackBanner
+import com.aca.appmovil.ui.components.ScreenHeader
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -64,12 +69,19 @@ fun DailyManagementScreen(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Gestión diaria", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        ScreenHeader(
+            title = "Gestión diaria",
+            description = "Organiza la semana, registra la recolección y consulta los pagos.",
+        )
         if (farms.isEmpty()) {
-            Text("Primero registra o vincula una finca.")
+            EmptyStateCard(
+                title = "Aún no hay fincas",
+                description = "Registra o vincula una finca para comenzar la gestión diaria.",
+                icon = Icons.Filled.DateRange,
+            )
             return@Column
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column {
                 OutlinedButton(onClick = { farmMenuOpen = true }, enabled = !busy) {
                     Text(state.farm?.name ?: "Elegir finca")
@@ -85,32 +97,56 @@ fun DailyManagementScreen(
             }
             OutlinedButton(onClick = onRefresh, enabled = !busy) { Text("Actualizar") }
         }
-        Column {
-            OutlinedButton(onClick = { priceMenuOpen = true }) {
-                Text("Precio arroba: ${money.format(state.pricePerArrobaCop)}")
-            }
-            DropdownMenu(expanded = priceMenuOpen, onDismissRequest = { priceMenuOpen = false }) {
-                (5_000L..20_000L step 500).forEach { price ->
-                    DropdownMenuItem(text = { Text(money.format(price)) }, onClick = {
-                        priceMenuOpen = false
-                        onChangePrice(price)
-                    })
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Tarifa de recolección", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Column {
+                    OutlinedButton(onClick = { priceMenuOpen = true }) {
+                        Text("Precio por arroba: ${money.format(state.pricePerArrobaCop)}")
+                    }
+                    DropdownMenu(expanded = priceMenuOpen, onDismissRequest = { priceMenuOpen = false }) {
+                        (5_000L..20_000L step 500).forEach { price ->
+                            DropdownMenuItem(text = { Text(money.format(price)) }, onClick = {
+                                priceMenuOpen = false
+                                onChangePrice(price)
+                            })
+                        }
+                    }
                 }
+                Text(
+                    "Esta tarifa se mantiene durante la sesión y no se guarda en el servidor.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            Text("Este precio se mantiene durante la sesión actual y no se guarda en el servidor.", style = MaterialTheme.typography.bodySmall)
         }
         if (state.loading) Text("Cargando semana y trabajadores...")
         if (state.saving) Text("Guardando en GestCafé...")
-        if (state.error != null) Text(state.error, color = MaterialTheme.colorScheme.error)
-        if (state.message != null) Text(state.message, color = MaterialTheme.colorScheme.primary)
+        if (state.error != null) FeedbackBanner(state.error, isError = true)
+        if (state.message != null) FeedbackBanner(state.message, isError = false)
 
         if (state.weekId == null) {
-            Text("No hay semana activa en esta finca.")
-            Button(onClick = { action = ManagementAction.NewWeek }, enabled = !busy) { Text("Crear semana") }
+            EmptyStateCard(
+                title = "Sin semana activa",
+                description = "Crea una semana para asignar trabajadores y registrar kilos.",
+                icon = Icons.Filled.DateRange,
+            )
+            Button(
+                onClick = { action = ManagementAction.NewWeek },
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Crear semana") }
         } else {
-            Text("Semana activa #${state.weekId}", style = MaterialTheme.typography.titleMedium)
-            Text("${state.assignments.sumOf { it.kilograms }} kg registrados · ${state.assignments.size} trabajadores")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Semana activa #${state.weekId}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "${state.assignments.sumOf { it.kilograms }} kg registrados · ${state.assignments.size} trabajadores",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { action = ManagementAction.NewEmployee }, enabled = !busy) {
                     Text("Registrar trabajador")
                 }
@@ -134,16 +170,27 @@ fun DailyManagementScreen(
                     Text(if (assigned) "${employee.name} · ya asignado" else "Asignar a ${employee.name}")
                 }
             }
-            if (state.assignments.isEmpty() && !state.loading) Text("Aún no hay trabajadores asignados a esta semana.")
+            Text("Trabajadores asignados", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            if (state.assignments.isEmpty() && !state.loading) {
+                EmptyStateCard(
+                    title = "Sin trabajadores asignados",
+                    description = "Busca un trabajador o registra uno nuevo para esta semana.",
+                    icon = Icons.Filled.DateRange,
+                )
+            }
             state.assignments.forEach { worker ->
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(worker.name, style = MaterialTheme.typography.titleMedium)
-                        Text("${worker.kilograms} kg · adelantos: ${money.format(worker.advancesCop)}")
+                        Text(worker.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text("${worker.kilograms} kg recolectados · adelantos: ${money.format(worker.advancesCop)}")
                         if (worker.kilograms > 0) {
-                            Text("Pago calculado: ${money.format(ArrobaPayment.amountCop(worker.kilograms, state.pricePerArrobaCop))}")
+                            Text(
+                                "Pago calculado: ${money.format(ArrobaPayment.amountCop(worker.kilograms, state.pricePerArrobaCop))}",
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.SemiBold,
+                            )
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(onClick = { action = ManagementAction.Kilograms(worker.assignmentId) }, enabled = !busy) {
                                 Text("Kilos")
                             }
@@ -151,7 +198,7 @@ fun DailyManagementScreen(
                                 Text("Adelanto")
                             }
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = { onShowHistory(worker.assignmentId, MovementType.KILOGRAMS) }) {
                                 Text("Historial kg")
                             }

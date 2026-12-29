@@ -16,10 +16,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.LocalCafe
 import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -43,6 +46,9 @@ fun HomeScreen(
     estimatedPayment: BigDecimal?,
     weekActive: Boolean,
     farmName: String?,
+    onOpenManagement: () -> Unit,
+    onOpenProduction: () -> Unit,
+    onOpenHistory: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val totalKilograms = assignments.sumOf { it.kilograms }.toDouble()
@@ -59,18 +65,24 @@ fun HomeScreen(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
                 text = stringResource(R.string.home_summary_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
-            Text(
-                text = if (weekActive) "Semana activa" else "Sin semana activa",
-                modifier = Modifier.padding(start = 8.dp),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.secondary,
-            )
+            Surface(
+                color = if (weekActive) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                shape = RoundedCornerShape(50),
+            ) {
+                Text(
+                    text = if (weekActive) "Activa" else "Sin semana",
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -92,6 +104,19 @@ fun HomeScreen(
         }
 
         PayrollSummaryCard(estimatedPayment = estimatedPayment)
+
+        Text("Accesos rápidos", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Button(onClick = onOpenManagement, modifier = Modifier.weight(1f)) {
+                Text("Gestión diaria", maxLines = 1)
+            }
+            OutlinedButton(onClick = onOpenProduction, modifier = Modifier.weight(1f)) {
+                Text("Ventas", maxLines = 1)
+            }
+        }
+        OutlinedButton(onClick = onOpenHistory, modifier = Modifier.fillMaxWidth()) {
+            Text("Consultar historial de pagos")
+        }
     }
 }
 

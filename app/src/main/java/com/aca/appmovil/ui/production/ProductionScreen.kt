@@ -6,12 +6,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocalCafe
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.PointOfSale
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
@@ -19,6 +19,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,6 +37,10 @@ import com.aca.appmovil.domain.ProductionCalendar
 import com.aca.appmovil.domain.model.CoffeeSale
 import com.aca.appmovil.domain.model.CoffeeSaleDetails
 import com.aca.appmovil.domain.model.Farm
+import com.aca.appmovil.ui.components.EmptyStateCard
+import com.aca.appmovil.ui.components.FeedbackBanner
+import com.aca.appmovil.ui.components.ScreenHeader
+import java.math.BigDecimal
 
 @Composable
 fun ProductionScreen(
@@ -44,6 +49,7 @@ fun ProductionScreen(
     sales: List<CoffeeSale>,
     onFarmSelected: (Farm) -> Unit,
     onRefresh: () -> Unit,
+    onOpenAnalytics: () -> Unit,
     onSaveSale: (saleId: Int?, details: CoffeeSaleDetails) -> Unit,
     modifier: Modifier = Modifier,
     statusMessage: String? = null,
@@ -59,24 +65,19 @@ fun ProductionScreen(
             .padding(horizontal = 16.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = stringResource(R.string.production_title),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Text(
-                text = stringResource(R.string.production_description),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        ScreenHeader(
+            title = stringResource(R.string.production_title),
+            description = stringResource(R.string.production_description),
+        )
         FarmSelector(farms, selectedFarm, onFarmSelected)
         if (statusMessage != null) {
-            Text(statusMessage, color = MaterialTheme.colorScheme.error)
+            FeedbackBanner(statusMessage, isError = true)
         }
-        ProductionSummaryCard(sales.sumOf { it.details.quantityKg }, sales.size)
+        ProductionSummaryCard(
+            totalKilograms = sales.sumOf { it.details.quantityKg },
+            saleCount = sales.size,
+            totalCop = sales.fold(BigDecimal.ZERO) { total, sale -> total.add(sale.details.totalValueCop) },
+        )
         Button(
             onClick = {
                 editingSaleId = null
@@ -88,14 +89,24 @@ fun ProductionScreen(
             Icon(Icons.Filled.PointOfSale, contentDescription = null)
             Text(stringResource(R.string.production_add_sale), Modifier.padding(start = 8.dp))
         }
-        TextButton(onClick = onRefresh, enabled = !isLoading) {
-            Icon(Icons.Filled.Refresh, contentDescription = null)
-            Text(stringResource(R.string.production_refresh_sales), Modifier.padding(start = 8.dp))
+        OutlinedButton(onClick = onOpenAnalytics, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Filled.BarChart, contentDescription = null)
+            Text("Ver estadísticas", Modifier.padding(start = 8.dp))
+        }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = onRefresh, enabled = !isLoading) {
+                Icon(Icons.Filled.Refresh, contentDescription = null)
+                Text(stringResource(R.string.production_refresh_sales), Modifier.padding(start = 8.dp))
+            }
         }
         if (isLoading) {
             Text("Cargando ventas…", style = MaterialTheme.typography.bodyMedium)
         } else if (sales.isEmpty()) {
-            EmptySalesCard()
+            EmptyStateCard(
+                title = stringResource(R.string.production_empty_title),
+                description = stringResource(R.string.production_empty_description),
+                icon = Icons.Filled.LocalCafe,
+            )
         } else {
             Text(
                 text = stringResource(R.string.production_sales_heading),
@@ -122,28 +133,30 @@ fun ProductionScreen(
         )
     }
 }
-
 @Composable
-private fun ProductionSummaryCard(totalKilograms: Double, saleCount: Int) {
+private fun ProductionSummaryCard(totalKilograms: Double, saleCount: Int, totalCop: BigDecimal) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(18.dp),
-            horizontalArrangement = Arrangement.spacedBy(24.dp),
-        ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SummaryMetric(
                 label = stringResource(R.string.production_total_kilograms),
-                value = formatKilograms(totalKilograms),
-                modifier = Modifier.weight(1f),
+                value = "${formatKilograms(totalKilograms)} kg",
             )
-            SummaryMetric(
-                label = stringResource(R.string.production_sales_count),
-                value = saleCount.toString(),
-                modifier = Modifier.weight(1f),
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                SummaryMetric(
+                    label = stringResource(R.string.production_sales_count),
+                    value = saleCount.toString(),
+                    modifier = Modifier.weight(1f),
+                )
+                SummaryMetric(
+                    label = "Dinero recibido",
+                    value = "${formatCop(totalCop)} COP",
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }
@@ -203,34 +216,6 @@ private fun SaleCard(sale: CoffeeSale, onEdit: () -> Unit) {
             TextButton(onClick = onEdit) {
                 Text(stringResource(R.string.production_edit_sale))
             }
-        }
-    }
-}
-
-@Composable
-private fun EmptySalesCard() {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Icon(
-                Icons.Filled.LocalCafe,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(36.dp),
-            )
-            Text(stringResource(R.string.production_empty_title), fontWeight = FontWeight.Bold)
-            Text(
-                stringResource(R.string.production_empty_description),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }

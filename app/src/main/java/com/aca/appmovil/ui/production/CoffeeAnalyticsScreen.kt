@@ -7,6 +7,7 @@
     import androidx.compose.foundation.layout.Arrangement
     import androidx.compose.foundation.layout.Box
     import androidx.compose.foundation.layout.Column
+    import androidx.compose.foundation.layout.FlowRow
     import androidx.compose.foundation.layout.Row
     import androidx.compose.foundation.layout.fillMaxSize
     import androidx.compose.foundation.layout.fillMaxWidth
@@ -59,6 +60,7 @@
     import com.aca.appmovil.domain.ProductionCalendar
     import com.aca.appmovil.domain.model.CoffeeSale
     import com.aca.appmovil.domain.model.CoffeeType
+    import com.aca.appmovil.ui.components.FeedbackBanner
     import com.aca.appmovil.ui.theme.GestCafeChartColors
     import java.math.BigDecimal
     import java.text.NumberFormat
@@ -124,15 +126,8 @@
             modifier = modifier,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = stringResource(
                             R.string.analytics_title,
@@ -182,7 +177,7 @@
             }
 
             if (statusMessage != null) {
-                Text(statusMessage, color = MaterialTheme.colorScheme.error)
+                FeedbackBanner(statusMessage, isError = true)
             }
             if (isLoading) {
                 Text("Cargando estadísticas…", style = MaterialTheme.typography.bodyMedium)
@@ -258,9 +253,9 @@
                     )
                 }
 
-                Row(
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(18.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     LegendItem(
                         color = MaterialTheme.colorScheme.primary,

@@ -7,10 +7,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.rememberDrawerState
@@ -69,8 +73,6 @@ import com.aca.appmovil.ui.home.HomeScreen
 import com.aca.appmovil.ui.management.DailyManagementScreen
 import com.aca.appmovil.ui.management.DailyManagementViewModel
 import java.math.BigDecimal
-import java.text.NumberFormat
-import java.util.Locale
 import com.aca.appmovil.ui.production.ProductionScreen
 import com.aca.appmovil.ui.production.SalesViewModel
 
@@ -114,6 +116,12 @@ private fun MainScaffold(session: AppSession, onLogout: () -> Unit) {
     val managementViewModel: DailyManagementViewModel = viewModel()
     val managementState by managementViewModel.state.collectAsStateWithLifecycle()
     val selectedFarm = salesState.selectedFarm
+    val headerFarmName = when (selectedDestination) {
+        PRODUCTION_DESTINATION, ANALYTICS_DESTINATION -> selectedFarm?.name
+        HISTORIAL_DESTINATION -> paymentsState.farm?.name
+        FARMS_DESTINATION -> "Tus fincas"
+        else -> managementState.farm?.name
+    } ?: "Sin finca seleccionada"
     LaunchedEffect(session) {
         farmsViewModel.startSession(session)
     }
@@ -165,6 +173,12 @@ private fun MainScaffold(session: AppSession, onLogout: () -> Unit) {
                         modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
                     )
                     HorizontalDivider(modifier = Modifier.padding(bottom = 8.dp))
+                    Text(
+                        text = "Explorar",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp),
+                    )
 
                     NavigationDrawerItem(
                         selected = selectedDestination == HOME_DESTINATION,
@@ -244,51 +258,24 @@ private fun MainScaffold(session: AppSession, onLogout: () -> Unit) {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             topBar = {
-                if (selectedDestination != GESTION_DESTINATION && selectedDestination != HISTORIAL_DESTINATION) {
-                    GestCafeTopBar(
-                        farmName = if (selectedDestination == PRODUCTION_DESTINATION ||
-                            selectedDestination == ANALYTICS_DESTINATION
-                        ) selectedFarm?.name ?: "Sin finca seleccionada"
-                        else managementState.farm?.name ?: "Sin finca seleccionada",
-                        pricePerArrobaCop = managementState.pricePerArrobaCop,
-                        userInitial = session.displayName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?",
-                        onProfileClick = {
-                            salesViewModel.clearSession()
-                            farmsViewModel.clearSession()
-                            paymentsViewModel.clearSession()
-                            managementViewModel.clearSession()
-                            onLogout()
-                        },
-                        onMenuClick = { scope.launch { drawerState.open() } },
-                    )
-                } else {
-                    Surface(
-                        color = MaterialTheme.colorScheme.surface,
-                        shadowElevation = 3.dp,
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .statusBarsPadding()
-                                .padding(horizontal = 8.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                                Icon(
-                                    imageVector = Icons.Filled.Menu,
-                                    contentDescription = "Abrir menú",
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                            Text(
-                                text = if (selectedDestination == GESTION_DESTINATION) "Gestión" else "Historial",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                        }
-                    }
-                }
+                GestCafeTopBar(
+                    farmName = headerFarmName,
+                    userInitial = session.displayName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?",
+                    onProfileClick = {
+                        salesViewModel.clearSession()
+                        farmsViewModel.clearSession()
+                        paymentsViewModel.clearSession()
+                        managementViewModel.clearSession()
+                        onLogout()
+                    },
+                    onMenuClick = { scope.launch { drawerState.open() } },
+                )
+            },
+            bottomBar = {
+                GestCafeBottomBar(
+                    selectedDestination = selectedDestination,
+                    onSelect = { selectedDestination = it },
+                )
             },
         ) { innerPadding ->
             when (selectedDestination) {
@@ -297,6 +284,9 @@ private fun MainScaffold(session: AppSession, onLogout: () -> Unit) {
                     estimatedPayment = estimatedPayroll,
                     weekActive = managementState.weekId != null,
                     farmName = managementState.farm?.name,
+                    onOpenManagement = { selectedDestination = GESTION_DESTINATION },
+                    onOpenProduction = { selectedDestination = PRODUCTION_DESTINATION },
+                    onOpenHistory = { selectedDestination = HISTORIAL_DESTINATION },
                     modifier = Modifier.padding(innerPadding),
                 )
 
@@ -349,6 +339,7 @@ private fun MainScaffold(session: AppSession, onLogout: () -> Unit) {
                     isLoading = salesState.salesLoading,
                     onFarmSelected = salesViewModel::selectFarm,
                     onRefresh = salesViewModel::refreshSales,
+                    onOpenAnalytics = { selectedDestination = ANALYTICS_DESTINATION },
                     onSaveSale = salesViewModel::saveSale,
                 )
 
@@ -370,6 +361,9 @@ private fun MainScaffold(session: AppSession, onLogout: () -> Unit) {
                     estimatedPayment = estimatedPayroll,
                     weekActive = managementState.weekId != null,
                     farmName = managementState.farm?.name,
+                    onOpenManagement = { selectedDestination = GESTION_DESTINATION },
+                    onOpenProduction = { selectedDestination = PRODUCTION_DESTINATION },
+                    onOpenHistory = { selectedDestination = HISTORIAL_DESTINATION },
                     modifier = Modifier.padding(innerPadding),
                 )
             }
@@ -380,12 +374,11 @@ private fun MainScaffold(session: AppSession, onLogout: () -> Unit) {
 @Composable
 private fun GestCafeTopBar(
     farmName: String,
-    pricePerArrobaCop: Long,
     userInitial: String,
     onProfileClick: () -> Unit,
     onMenuClick: () -> Unit,
 ) {
-    val profileAction = stringResource(R.string.logout_action)
+    var profileMenuOpen by remember { mutableStateOf(false) }
 
     Surface(
         color = MaterialTheme.colorScheme.surface,
@@ -395,7 +388,7 @@ private fun GestCafeTopBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 8.dp),
+                .padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 10.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -411,65 +404,84 @@ private fun GestCafeTopBar(
                 Spacer(modifier = Modifier.size(4.dp))
                 GestCafeWordmark(style = MaterialTheme.typography.titleLarge)
                 Spacer(modifier = Modifier.weight(1f))
-                IconButton(
-                    onClick = onProfileClick,
-                    modifier = Modifier.semantics {
-                        contentDescription = profileAction
-                    },
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary),
-                        contentAlignment = Alignment.Center,
+                Box {
+                    IconButton(
+                        onClick = { profileMenuOpen = true },
+                        modifier = Modifier.semantics { contentDescription = "Cuenta" },
                     ) {
-                        Text(
-                            text = userInitial,
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            fontWeight = FontWeight.Bold,
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = userInitial,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                    DropdownMenu(expanded = profileMenuOpen, onDismissRequest = { profileMenuOpen = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.logout_action)) },
+                            onClick = { profileMenuOpen = false; onProfileClick() },
                         )
                     }
                 }
             }
-
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 4.dp),
+                    .padding(start = 52.dp, top = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.LocationOn,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Text(
-                        text = farmName,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-                Spacer(modifier = Modifier.weight(1f))
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("es-CO"))
-                            .format(pricePerArrobaCop),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = "Precio arroba · sesión",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Filled.LocationOn,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = farmName,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 4.dp),
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun GestCafeBottomBar(selectedDestination: String, onSelect: (String) -> Unit) {
+    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+        NavigationBarItem(
+            selected = selectedDestination == HOME_DESTINATION,
+            onClick = { onSelect(HOME_DESTINATION) },
+            icon = { Icon(Icons.Filled.Home, contentDescription = null) },
+            label = { Text(stringResource(R.string.nav_home)) },
+        )
+        NavigationBarItem(
+            selected = selectedDestination == GESTION_DESTINATION || selectedDestination == HISTORIAL_DESTINATION,
+            onClick = { onSelect(GESTION_DESTINATION) },
+            icon = { Icon(Icons.Filled.DateRange, contentDescription = null) },
+            label = { Text("Gestión") },
+        )
+        NavigationBarItem(
+            selected = selectedDestination == PRODUCTION_DESTINATION || selectedDestination == ANALYTICS_DESTINATION,
+            onClick = { onSelect(PRODUCTION_DESTINATION) },
+            icon = { Icon(Icons.AutoMirrored.Filled.TrendingUp, contentDescription = null) },
+            label = { Text("Ventas") },
+        )
+        NavigationBarItem(
+            selected = selectedDestination == FARMS_DESTINATION,
+            onClick = { onSelect(FARMS_DESTINATION) },
+            icon = { Icon(Icons.Filled.LocationOn, contentDescription = null) },
+            label = { Text("Fincas") },
+        )
     }
 }
