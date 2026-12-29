@@ -38,11 +38,13 @@ class SalesViewModel : ViewModel() {
     private var saveJob: Job? = null
 
     fun startSession(repository: SalesRepository) {
+        val selectedFarmId = state.value.selectedFarm?.id
         clearSession()
         this.repository = repository
         mutableState.value = SalesUiState(
             farms = repository.farms,
-            selectedFarm = repository.farms.firstOrNull(),
+            selectedFarm = repository.farms.firstOrNull { it.id == selectedFarmId }
+                ?: repository.farms.firstOrNull(),
         )
         loadSales()
     }
@@ -59,6 +61,10 @@ class SalesViewModel : ViewModel() {
     fun selectYear(year: Int) {
         mutableState.update { it.copy(selectedYear = year) }
         refreshStatistics()
+    }
+
+    fun refreshSales() {
+        loadSales()
     }
 
     fun refreshStatistics() {

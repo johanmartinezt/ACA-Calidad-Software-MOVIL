@@ -31,6 +31,7 @@
     import androidx.compose.material3.Text
     import androidx.compose.runtime.Composable
     import androidx.compose.runtime.getValue
+    import androidx.compose.runtime.mutableIntStateOf
     import androidx.compose.runtime.mutableStateOf
     import androidx.compose.runtime.remember
     import androidx.compose.runtime.saveable.rememberSaveable
@@ -69,7 +70,6 @@
     private val ChartBottomPadding = 28.dp
     private val EsColombiaLocale = Locale.forLanguageTag("es-CO")
 
-    /** Pantalla independiente (útil para Preview o navegación directa). */
     @Composable
     fun CoffeeAnalyticsScreen(
         farmName: String,
@@ -96,7 +96,6 @@
         )
     }
 
-    /** Contenido reutilizable dentro de ProductionScreen sin scroll anidado. */
     @Composable
     internal fun CoffeeAnalyticsContent(
         farmName: String,
@@ -112,7 +111,7 @@
         val availableYears = remember(sales, currentYear) {
             ProductionAnalytics.availableYears(sales, currentYear)
         }
-        var localYear by rememberSaveable { mutableStateOf(currentYear) }
+        var localYear by rememberSaveable { mutableIntStateOf(currentYear) }
         val activeYear = (selectedYear ?: localYear).takeIf { it in availableYears }
             ?: availableYears.first()
         var yearMenuExpanded by remember { mutableStateOf(false) }

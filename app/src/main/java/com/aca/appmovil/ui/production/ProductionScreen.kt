@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocalCafe
 import androidx.compose.material.icons.filled.PointOfSale
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -42,6 +43,7 @@ fun ProductionScreen(
     selectedFarm: Farm,
     sales: List<CoffeeSale>,
     onFarmSelected: (Farm) -> Unit,
+    onRefresh: () -> Unit,
     onSaveSale: (saleId: Int?, details: CoffeeSaleDetails) -> Unit,
     modifier: Modifier = Modifier,
     statusMessage: String? = null,
@@ -86,11 +88,10 @@ fun ProductionScreen(
             Icon(Icons.Filled.PointOfSale, contentDescription = null)
             Text(stringResource(R.string.production_add_sale), Modifier.padding(start = 8.dp))
         }
-        Text(
-            text = "Ventas cargadas desde GestCafé.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        TextButton(onClick = onRefresh, enabled = !isLoading) {
+            Icon(Icons.Filled.Refresh, contentDescription = null)
+            Text(stringResource(R.string.production_refresh_sales), Modifier.padding(start = 8.dp))
+        }
         if (isLoading) {
             Text("Cargando ventas…", style = MaterialTheme.typography.bodyMedium)
         } else if (sales.isEmpty()) {

@@ -92,7 +92,7 @@ internal fun WeeklyQuantityDialog(date: String, onDismiss: () -> Unit, onApply: 
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.payroll_cancel)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         },
     )
 }

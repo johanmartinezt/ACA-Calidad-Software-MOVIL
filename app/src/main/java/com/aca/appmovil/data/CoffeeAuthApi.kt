@@ -1,7 +1,6 @@
 package com.aca.appmovil.data
 
 import com.aca.appmovil.domain.model.AppSession
-import com.aca.appmovil.domain.model.Farm
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import kotlinx.coroutines.Dispatchers
@@ -24,23 +23,7 @@ class CoffeeAuthApi(private val transportForToken: (String?) -> ApiTransport) {
             val token = response.get("token").asString
             require(token.isNotBlank()) { "El servidor no entregó un token de sesión." }
 
-            val farmRoute = when (role) {
-                "PROPIETARIO" -> "/api/fincas/$userId"
-                "ADMINISTRADOR" -> "/api/fincas/admin/$userId"
-                else -> throw IllegalArgumentException("Rol no compatible con la gestión de fincas.")
-            }
-            val farmResponse = JsonParser.parseString(
-                transportForToken(token).request("GET", farmRoute)
-            ).asJsonObject.getAsJsonArray("data")
-            val farms = farmResponse.map { item ->
-                val farm = item.asJsonObject
-                val relationshipField = if (role == "PROPIETARIO") "id_propietario" else "id_administrador"
-                require(farm.get(relationshipField).asString == userId) {
-                    "El servidor devolvió una finca no vinculada con este usuario."
-                }
-                Farm(id = farm.get("id_finca").asInt, name = farm.get("nombre").asString)
-            }
-            AppSession(
+            val session = AppSession(
                 userId = userId,
                 displayName = listOfNotNull(
                     user.get("nombres")?.asString,
@@ -48,7 +31,8 @@ class CoffeeAuthApi(private val transportForToken: (String?) -> ApiTransport) {
                 ).joinToString(" "),
                 role = role,
                 token = token,
-                farms = farms,
+                farms = emptyList(),
             )
+            session.withFarms(CoffeeFarmsApi(transportForToken(token)).list(session))
         }
 }

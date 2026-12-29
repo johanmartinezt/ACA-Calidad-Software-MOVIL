@@ -1,45 +1,57 @@
-# ACA Móvil
+# GestCafé móvil
 
-Base inicial de una aplicación Android nativa escrita en Kotlin con Jetpack Compose.
+Aplicación Android en Kotlin y Jetpack Compose para gestionar fincas cafeteras. Usa la API del sistema GestCafé, compartida con la aplicación web.
 
 ## Requisitos
 
-- Android Studio actualizado.
-- JDK 21 para ejecutar Gradle en este proyecto. Selecciónalo en Settings > Build Tools > Gradle > Gradle JDK.
-- Android SDK Platform 36 instalado desde SDK Manager.
+- Android Studio con Android SDK Platform 36.
+- JDK 21 como Gradle JDK.
+- Dispositivo Android 7.0 (API 24) o posterior.
+- Acceso al backend de GestCafé y una cuenta registrada.
 
-## Abrir y generar una APK
+## Compilar e instalar
 
-Abre esta carpeta desde Android Studio y espera a que Gradle sincronice las dependencias. También puedes generar la APK desde PowerShell con `.\gradlew.bat assembleDebug`. En Android Studio selecciona Build > Build Bundle(s) / APK(s) > Build APK(s). La APK de depuración se genera en `app/build/outputs/apk/debug/app-debug.apk`.
+Abre este directorio en Android Studio, sincroniza Gradle y ejecuta la configuración `app` en un dispositivo autorizado para depuración USB. Desde PowerShell también puedes compilar:
 
-## Estructura
-
-- `MainActivity.kt`: entrada de Android; configura Compose.
-- `ui/home`: pantalla inicial.
-- `ui/theme`: tema visual.
-- `domain`: modelos, cálculos del negocio y contrato `SalesRepository`.
-- `data`: clientes HTTP y repositorios. `DemoFarms` solo alimenta las vistas previas de Android Studio.
-
-El identificador `com.aca.appmovil` es provisional.
-
-## Login, fincas y ventas
-
-La APK se conecta por defecto al backend HTTPS que usa GestCafé Web. El login exige credenciales reales y no ofrece acceso de demostración. Para apuntar a un servidor de pruebas distinto, define esta propiedad en el archivo `gradle.properties` de tu usuario (fuera del repositorio):
-
-```properties
-gestcafeApiUrl=https://servidor-de-pruebas.example
+```powershell
+.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug
 ```
 
-El login llama a `POST /api/usuarios/login` y luego consulta las fincas del propietario o administrador autenticado. La pantalla de ventas usa exclusivamente los IDs devueltos por esa consulta. Consulta `GET /api/ventas/{id}`, registra con `POST /api/ventas` y edita con `PUT /api/ventas/editar/{id}`. Los gráficos consultan los tres endpoints de estadísticas anuales por tipo de café. La app envía el token como encabezado `Authorization: Bearer` y lo conserva solo en memoria durante la sesión. Vuelve a sincronizar y compilar después de cambiar la URL. No incluyas credenciales ni claves en este archivo.
+La APK de desarrollo queda en `app/build/outputs/apk/debug/app-debug.apk`. Para instalarla desde la consola, con el teléfono visible en `adb devices`:
 
-“Mis fincas” muestra las fincas vinculadas al usuario que devolvió el login. Si la cuenta no tiene fincas, muestra una lista vacía; el registro de nuevas fincas aún no está implementado en Android. Para probar este flujo sin mocks, usa una cuenta de pruebas con fincas existentes en el servidor de pruebas.
-
-**Límite de seguridad actual:** el backend local revisado firma el JWT con una clave fija en el código y las rutas de fincas y ventas no verifican el token ni la pertenencia a la finca. El filtro móvil reduce errores de uso, pero no impide solicitudes directas a la API. Usa este flujo solo con cuentas y fincas de pruebas hasta corregir el servidor.
-
-### Estructura del módulo de ventas
-
-`ProductionScreen` y `CoffeeAnalyticsScreen` muestran el estado y comunican acciones del usuario. `SalesViewModel` carga ventas, guarda cambios y mantiene el estado de las pantallas durante los cambios de configuración de Android. La interfaz `SalesRepository` separa ese estado del acceso a datos. `RemoteSalesRepository` utiliza `CoffeeSalesApi` para traducir entre modelos Kotlin y JSON HTTP.
-
-```text
-Pantallas Compose → SalesViewModel → SalesRepository → API web
+```powershell
+adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
+
+Para repetir el análisis estático de Android y consultar su resultado en `app/build/reports/lint-results-debug.html`:
+
+```powershell
+.\gradlew.bat :app:lintDebug
+```
+
+La URL predeterminada de la API se define en `app/build.gradle.kts`. Para usar otro servidor HTTPS, configura la propiedad `gestcafeApiUrl` en el `gradle.properties` de tu usuario y vuelve a sincronizar y compilar. Las credenciales y el token no deben incluirse en el repositorio.
+
+## Funciones conectadas
+
+- Inicio de sesión con `POST /api/usuarios/login` y consulta de fincas vinculadas.
+- Consulta, registro y edición de fincas para el propietario.
+- Gestión diaria por finca: semana activa, trabajadores, asignaciones, kilos, adelantos y pagos. Los historiales individuales consultan la API.
+- Historial de pagos por finca y página.
+- Registro, edición, consulta y estadísticas de ventas de café.
+
+Después de guardar, las pantallas de fincas, gestión diaria y ventas vuelven a consultar el servidor. La pantalla de ventas también se actualiza al abrirla o pulsar «Actualizar ventas», para ver cambios hechos desde la web. El precio de recolección por arroba sigue el comportamiento actual de la web: inicia en 10.000 COP y se elige localmente durante la sesión. La API todavía no ofrece una tarifa compartida entre dispositivos.
+
+## Organización del código
+
+- `domain`: modelos, contratos de repositorio y reglas de cálculo.
+- `data`: traducción entre JSON HTTP y modelos Kotlin.
+- `ui`: pantallas Compose y ViewModels que administran los estados de carga, error y resultados.
+- `app/src/test`: pruebas unitarias del contrato de datos y cálculos.
+
+Recorrido típico: pantalla Compose → ViewModel → repositorio → cliente HTTP → API. El token se mantiene en memoria durante la sesión y se envía en el encabezado `Authorization: Bearer`.
+
+## Alcance pendiente
+
+La suma semanal de kilos dentro del formulario de ventas es una ayuda local; el backend de ventas guarda únicamente la cantidad total. Tampoco expone un campo de comprador ni un recurso de tarifa compartida. La firma y validación del JWT y la autorización de fincas deben resolverse en el backend antes de usar datos sensibles.
+
+El flujo activo de Gestión diaria está en `ui/management`. Los prototipos locales de Gestión diaria y Nómina se retiraron del código; su evolución se conserva en Git y en la bitácora del proyecto.

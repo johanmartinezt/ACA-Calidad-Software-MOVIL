@@ -10,7 +10,6 @@ import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.pow
 
-/** Resumen mensual acumulado (kilos y valor total) para un tipo de café. */
 data class MonthlyCoffeeStat(
     val year: Int,
     val month: Int,
@@ -18,7 +17,6 @@ data class MonthlyCoffeeStat(
     val totalCop: BigDecimal,
 )
 
-/** Datos listos para graficar por tipo de café en un año seleccionado. */
 data class CoffeeTypeChartData(
     val coffeeType: CoffeeType,
     val year: Int,
@@ -28,17 +26,12 @@ data class CoffeeTypeChartData(
     val axisSteps: Int = 5,
 )
 
-/** Transforma las ventas registradas en series mensuales para los gráficos. */
 object ProductionAnalytics {
     private val spanishColombiaLocale = Locale.forLanguageTag("es-CO")
 
     fun availableYears(sales: List<CoffeeSale>, currentYear: Int): List<Int> =
         (sales.map { it.details.year } + currentYear).distinct().sortedDescending()
 
-    /**
-     * Construye un gráfico por cada tipo de café que tenga ventas en [year].
-     * Si un tipo (por ejemplo, Pasilla) no tiene ventas en ese año, no genera tarjeta.
-     */
     fun chartsForYear(
         sales: List<CoffeeSale>,
         year: Int,
@@ -110,10 +103,6 @@ object ProductionAnalytics {
             .uppercase(spanishColombiaLocale)
     }
 
-    /**
-     * Garantiza [steps] divisiones exactas y alineadas entre ambos ejes Y
-     * sin marcas decimales irregulares.
-     */
     fun calculateNiceMax(rawMax: Double, steps: Int = 5): Double {
         if (!rawMax.isFinite() || rawMax <= 0.0) return steps.toDouble()
         val roughStep = rawMax / steps

@@ -34,7 +34,6 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Paid
-import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -43,7 +42,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -57,26 +55,28 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.aca.appmovil.R
-import com.aca.appmovil.domain.PayrollCalculator
+import com.aca.appmovil.domain.ArrobaPayment
 import com.aca.appmovil.data.SalesRepositoryFactory
 import com.aca.appmovil.domain.model.AppSession
-import com.aca.appmovil.domain.model.Worker
 import com.aca.appmovil.ui.auth.LoginScreen
 import com.aca.appmovil.ui.auth.AuthViewModel
 import com.aca.appmovil.ui.components.GestCafeWordmark
 import com.aca.appmovil.ui.farms.FarmsScreen
-import com.aca.appmovil.ui.home.GestionDiariaScreen
-import com.aca.appmovil.ui.home.HistorialPagosScreen
+import com.aca.appmovil.ui.farms.FarmsViewModel
+import com.aca.appmovil.ui.home.PaymentsHistoryRemoteScreen
+import com.aca.appmovil.ui.home.PaymentsHistoryViewModel
 import com.aca.appmovil.ui.home.HomeScreen
-import com.aca.appmovil.ui.home.PagoHistorial
-import com.aca.appmovil.ui.payroll.WeeklyPayrollScreen
+import com.aca.appmovil.ui.management.DailyManagementScreen
+import com.aca.appmovil.ui.management.DailyManagementViewModel
+import java.math.BigDecimal
+import java.text.NumberFormat
+import java.util.Locale
 import com.aca.appmovil.ui.production.ProductionScreen
 import com.aca.appmovil.ui.production.SalesViewModel
 
 private const val HOME_DESTINATION = "home"
 private const val GESTION_DESTINATION = "gestion"
 private const val HISTORIAL_DESTINATION = "historial"
-private const val PAYROLL_DESTINATION = "payroll"
 private const val PRODUCTION_DESTINATION = "production"
 private const val FARMS_DESTINATION = "farms"
 
@@ -105,25 +105,40 @@ private fun MainScaffold(session: AppSession, onLogout: () -> Unit) {
     }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
-    val historialPagos = remember { mutableStateListOf<PagoHistorial>() }
-    var workers by remember { mutableStateOf(emptyList<Worker>()) }
-    var copPerPoundByFarm by remember { mutableStateOf(emptyMap<String, String>()) }
     val salesViewModel: SalesViewModel = viewModel()
     val salesState by salesViewModel.state.collectAsStateWithLifecycle()
+    val farmsViewModel: FarmsViewModel = viewModel()
+    val farmsState by farmsViewModel.state.collectAsStateWithLifecycle()
+    val paymentsViewModel: PaymentsHistoryViewModel = viewModel()
+    val paymentsState by paymentsViewModel.state.collectAsStateWithLifecycle()
+    val managementViewModel: DailyManagementViewModel = viewModel()
+    val managementState by managementViewModel.state.collectAsStateWithLifecycle()
     val selectedFarm = salesState.selectedFarm
     LaunchedEffect(session) {
-        salesViewModel.startSession(SalesRepositoryFactory.create(session))
+        farmsViewModel.startSession(session)
+    }
+    LaunchedEffect(session, farmsState.farms) {
+        val currentSession = session.withFarms(farmsState.farms)
+        salesViewModel.startSession(SalesRepositoryFactory.create(currentSession))
+        paymentsViewModel.startSession(currentSession)
+        managementViewModel.startSession(currentSession)
     }
     LaunchedEffect(selectedDestination) {
         if (selectedDestination == ANALYTICS_DESTINATION) salesViewModel.refreshStatistics()
+        if (selectedDestination == PRODUCTION_DESTINATION) salesViewModel.refreshSales()
+        if (selectedDestination == FARMS_DESTINATION) farmsViewModel.refresh()
+        if (selectedDestination == HISTORIAL_DESTINATION) paymentsViewModel.refresh()
+        if (selectedDestination == GESTION_DESTINATION || selectedDestination == HOME_DESTINATION) {
+            managementViewModel.refresh()
+        }
     }
-    val configuredRates = copPerPoundByFarm.mapNotNull { (farmName, rawRate) ->
-        rawRate.toLongOrNull()?.let { farmName to it }
-    }.toMap()
-    val estimatedPayroll = PayrollCalculator.estimateTotalPaymentInCop(
-        workers = workers,
-        copPerPoundByFarm = configuredRates,
-    )
+    val estimatedPayroll = managementState.assignments
+        .takeIf { it.isNotEmpty() }
+        ?.sumOf { worker ->
+            if (worker.kilograms > 0) ArrobaPayment.amountCop(worker.kilograms, managementState.pricePerArrobaCop)
+            else 0L
+        }
+        ?.let(BigDecimal::valueOf)
 
     val drawerColors = NavigationDrawerItemDefaults.colors(
         selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -185,14 +200,13 @@ private fun MainScaffold(session: AppSession, onLogout: () -> Unit) {
                         modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
                     )
                     NavigationDrawerItem(
-                        selected = selectedDestination == PAYROLL_DESTINATION,
+                        selected = selectedDestination == FARMS_DESTINATION,
                         onClick = {
-                            selectedDestination = PAYROLL_DESTINATION
+                            selectedDestination = FARMS_DESTINATION
                             scope.launch { drawerState.close() }
                         },
-                        icon = { Icon(Icons.Filled.
-                        Payments, contentDescription = null) },
-                        label = { Text(stringResource(R.string.nav_payroll)) },
+                        icon = { Icon(Icons.Filled.LocationOn, contentDescription = null) },
+                        label = { Text(stringResource(R.string.nav_farms)) },
                         colors = drawerColors,
                         modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
                     )
@@ -235,9 +249,14 @@ private fun MainScaffold(session: AppSession, onLogout: () -> Unit) {
                         farmName = if (selectedDestination == PRODUCTION_DESTINATION ||
                             selectedDestination == ANALYTICS_DESTINATION
                         ) selectedFarm?.name ?: "Sin finca seleccionada"
-                        else stringResource(R.string.mock_farm_name),
+                        else managementState.farm?.name ?: "Sin finca seleccionada",
+                        pricePerArrobaCop = managementState.pricePerArrobaCop,
+                        userInitial = session.displayName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?",
                         onProfileClick = {
                             salesViewModel.clearSession()
+                            farmsViewModel.clearSession()
+                            paymentsViewModel.clearSession()
+                            managementViewModel.clearSession()
                             onLogout()
                         },
                         onMenuClick = { scope.launch { drawerState.open() } },
@@ -274,62 +293,50 @@ private fun MainScaffold(session: AppSession, onLogout: () -> Unit) {
         ) { innerPadding ->
             when (selectedDestination) {
                 HOME_DESTINATION -> HomeScreen(
-                    workers = workers,
+                    assignments = managementState.assignments,
                     estimatedPayment = estimatedPayroll,
+                    weekActive = managementState.weekId != null,
+                    farmName = managementState.farm?.name,
                     modifier = Modifier.padding(innerPadding),
                 )
 
-                GESTION_DESTINATION -> GestionDiariaScreen(
+                GESTION_DESTINATION -> DailyManagementScreen(
+                    farms = farmsState.farms,
+                    state = managementState,
+                    onSelectFarm = managementViewModel::selectFarm,
+                    onChangePrice = managementViewModel::changePrice,
+                    onRefresh = managementViewModel::refresh,
+                    onCreateWeek = managementViewModel::createWeek,
+                    onFinishWeek = managementViewModel::finishWeek,
+                    onCreateEmployee = managementViewModel::createEmployee,
+                    onSearchEmployees = managementViewModel::searchEmployees,
+                    onAssignEmployee = managementViewModel::assignEmployee,
+                    onRecordKilograms = managementViewModel::recordKilograms,
+                    onRecordAdvance = managementViewModel::recordAdvance,
+                    onRecordPayment = managementViewModel::recordPayment,
+                    onShowHistory = managementViewModel::showHistory,
+                    onCloseHistory = managementViewModel::closeHistory,
                     modifier = Modifier.padding(innerPadding),
-                    historialPagos = historialPagos,
                 )
 
-                HISTORIAL_DESTINATION -> HistorialPagosScreen(
-                    historialPagos = historialPagos,
+                HISTORIAL_DESTINATION -> PaymentsHistoryRemoteScreen(
+                    farms = farmsState.farms,
+                    state = paymentsState,
+                    onSelectFarm = paymentsViewModel::selectFarm,
+                    onSelectPage = paymentsViewModel::selectPage,
+                    onRefresh = paymentsViewModel::refresh,
                     modifier = Modifier.padding(innerPadding),
-                )
-
-                PAYROLL_DESTINATION -> WeeklyPayrollScreen(
-                    workers = workers,
-                    copPerPoundByFarm = copPerPoundByFarm,
-                    modifier = Modifier.padding(innerPadding),
-                    onAddWorker = { name, farmName ->
-                        val trimmedFarmName = farmName.trim()
-                        val canonicalFarmName = workers
-                            .firstOrNull {
-                                it.farmName.equals(
-                                    trimmedFarmName,
-                                    ignoreCase = true
-                                )
-                            }
-                            ?.farmName
-                            ?: trimmedFarmName
-                        val nextId = (workers.maxOfOrNull { it.id } ?: 0) + 1
-                        workers = workers + Worker(
-                            id = nextId,
-                            name = name.trim(),
-                            farmName = canonicalFarmName,
-                        )
-                    },
-                    onRateChange = { farmName, value ->
-                        copPerPoundByFarm = copPerPoundByFarm + (farmName to value)
-                    },
-                    onRecordKilograms = { workerId, day, kilograms ->
-                        workers = workers.map { worker ->
-                            if (worker.id == workerId) {
-                                worker.copy(
-                                    kilogramsByDay = worker.kilogramsByDay + (day to kilograms),
-                                )
-                            } else {
-                                worker
-                            }
-                        }
-                    },
                 )
 
                 FARMS_DESTINATION -> FarmsScreen(
-                    farms = salesState.farms,
+                    farms = farmsState.farms,
                     modifier = Modifier.padding(innerPadding),
+                    canEdit = session.role == "PROPIETARIO",
+                    loading = farmsState.loading,
+                    error = farmsState.error,
+                    saved = farmsState.saved,
+                    onRefresh = farmsViewModel::refresh,
+                    onSave = farmsViewModel::save,
                 )
                 PRODUCTION_DESTINATION -> if (selectedFarm == null) {
                     FarmsScreen(salesState.farms, Modifier.padding(innerPadding))
@@ -341,6 +348,7 @@ private fun MainScaffold(session: AppSession, onLogout: () -> Unit) {
                     statusMessage = salesState.salesError,
                     isLoading = salesState.salesLoading,
                     onFarmSelected = salesViewModel::selectFarm,
+                    onRefresh = salesViewModel::refreshSales,
                     onSaveSale = salesViewModel::saveSale,
                 )
 
@@ -358,8 +366,10 @@ private fun MainScaffold(session: AppSession, onLogout: () -> Unit) {
                 )
 
                 else -> HomeScreen(
-                    workers = workers,
+                    assignments = managementState.assignments,
                     estimatedPayment = estimatedPayroll,
+                    weekActive = managementState.weekId != null,
+                    farmName = managementState.farm?.name,
                     modifier = Modifier.padding(innerPadding),
                 )
             }
@@ -370,10 +380,12 @@ private fun MainScaffold(session: AppSession, onLogout: () -> Unit) {
 @Composable
 private fun GestCafeTopBar(
     farmName: String,
+    pricePerArrobaCop: Long,
+    userInitial: String,
     onProfileClick: () -> Unit,
     onMenuClick: () -> Unit,
 ) {
-    val profileAction = stringResource(R.string.profile_demo_action)
+    val profileAction = stringResource(R.string.logout_action)
 
     Surface(
         color = MaterialTheme.colorScheme.surface,
@@ -413,7 +425,7 @@ private fun GestCafeTopBar(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = "A",
+                            text = userInitial,
                             color = MaterialTheme.colorScheme.onPrimary,
                             fontWeight = FontWeight.Bold,
                         )
@@ -446,12 +458,13 @@ private fun GestCafeTopBar(
                 Spacer(modifier = Modifier.weight(1f))
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = stringResource(R.string.mock_price_value),
+                        text = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("es-CO"))
+                            .format(pricePerArrobaCop),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = stringResource(R.string.mock_price_label),
+                        text = "Precio arroba · sesión",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

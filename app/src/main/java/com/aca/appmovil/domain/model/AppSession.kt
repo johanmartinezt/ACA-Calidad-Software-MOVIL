@@ -6,4 +6,6 @@ class AppSession(
     val role: String,
     val token: String,
     val farms: List<Farm>,
-)
+) {
+    fun withFarms(farms: List<Farm>) = AppSession(userId, displayName, role, token, farms)
+}

@@ -39,7 +39,6 @@ kotlin {
 }
 
 dependencies {
-    // Stable Compose release compatible with this project's API 36 / AGP 8 toolchain.
     val composeBom = platform("androidx.compose:compose-bom:2025.12.00")
     implementation(composeBom)
 
