@@ -6,18 +6,22 @@ import com.aca.appmovil.domain.model.EmployeeOption
 import com.aca.appmovil.domain.model.DailyMovement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.URLEncoder
 
-class CoffeeDailyManagementApi(private val transport: ApiTransport) : DailyManagementRepository {
-    override suspend fun activeWeek(farmId: Int): Int? = withContext(Dispatchers.IO) {
+class CoffeeDailyManagementApi(
+    private val transport: ApiTransport,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+) : DailyManagementRepository {
+    override suspend fun activeWeek(farmId: Int): Int? = withContext(ioDispatcher) {
         val data = JsonParser.parseString(transport.request("GET", "/api/semanas/$farmId"))
             .asJsonObject.get("data")
         data?.takeUnless { it.isJsonNull }?.asInt
     }
 
-    override suspend fun assignments(farmId: Int): List<AssignedWorker> = withContext(Dispatchers.IO) {
+    override suspend fun assignments(farmId: Int): List<AssignedWorker> = withContext(ioDispatcher) {
         JsonParser.parseString(transport.request("GET", "/api/asignaciones/$farmId"))
             .asJsonObject.getAsJsonArray("data").map { item ->
                 val assignment = item.asJsonObject
@@ -32,7 +36,7 @@ class CoffeeDailyManagementApi(private val transport: ApiTransport) : DailyManag
             }
     }
 
-    override suspend fun searchEmployees(name: String): List<EmployeeOption> = withContext(Dispatchers.IO) {
+    override suspend fun searchEmployees(name: String): List<EmployeeOption> = withContext(ioDispatcher) {
         val query = URLEncoder.encode(name.trim(), "UTF-8")
         JsonParser.parseString(transport.request("GET", "/api/empleados/buscar?search=$query"))
             .asJsonObject.getAsJsonArray("data").map { item ->
@@ -41,14 +45,14 @@ class CoffeeDailyManagementApi(private val transport: ApiTransport) : DailyManag
             }
     }
 
-    override suspend fun createEmployee(name: String): Int = withContext(Dispatchers.IO) {
+    override suspend fun createEmployee(name: String): Int = withContext(ioDispatcher) {
         val body = JsonObject().apply { addProperty("nombre", name.trim()) }
         JsonParser.parseString(transport.request("POST", "/api/empleados", body.toString()))
             .asJsonObject.getAsJsonObject("data").get("insertId").asInt
     }
 
     override suspend fun createWeek(farmId: Int, startDate: String, endDate: String) {
-        withContext(Dispatchers.IO) {
+        withContext(ioDispatcher) {
             val body = JsonObject().apply {
                 addProperty("fecha_inicio", startDate)
                 addProperty("fecha_fin", endDate)
@@ -59,11 +63,11 @@ class CoffeeDailyManagementApi(private val transport: ApiTransport) : DailyManag
     }
 
     override suspend fun finishWeek(weekId: Int) {
-        withContext(Dispatchers.IO) { transport.request("PUT", "/api/semanas/$weekId") }
+        withContext(ioDispatcher) { transport.request("PUT", "/api/semanas/$weekId") }
     }
 
     override suspend fun assignEmployee(employeeId: Int, weekId: Int) {
-        withContext(Dispatchers.IO) {
+        withContext(ioDispatcher) {
             val body = JsonObject().apply {
                 addProperty("id_empleado", employeeId)
                 addProperty("id_semana", weekId)
@@ -73,7 +77,7 @@ class CoffeeDailyManagementApi(private val transport: ApiTransport) : DailyManag
     }
 
     override suspend fun recordKilograms(assignmentId: Int, kilograms: Int) {
-        withContext(Dispatchers.IO) {
+        withContext(ioDispatcher) {
             val body = JsonObject().apply {
                 addProperty("kilos", kilograms)
                 addProperty("id_asignacion", assignmentId)
@@ -83,7 +87,7 @@ class CoffeeDailyManagementApi(private val transport: ApiTransport) : DailyManag
     }
 
     override suspend fun recordAdvance(assignmentId: Int, amountCop: Long) {
-        withContext(Dispatchers.IO) {
+        withContext(ioDispatcher) {
             val body = JsonObject().apply {
                 addProperty("valor", amountCop)
                 addProperty("id_asignacion", assignmentId)
@@ -93,7 +97,7 @@ class CoffeeDailyManagementApi(private val transport: ApiTransport) : DailyManag
     }
 
     override suspend fun recordPayment(assignmentId: Int, amountCop: Long, description: String) {
-        withContext(Dispatchers.IO) {
+        withContext(ioDispatcher) {
             val body = JsonObject().apply {
                 addProperty("valor", amountCop)
                 addProperty("observacion", description)
@@ -110,7 +114,7 @@ class CoffeeDailyManagementApi(private val transport: ApiTransport) : DailyManag
         history("/api/adelantos/historial-adelantos/$assignmentId", "valor")
 
     private suspend fun history(path: String, valueField: String): List<DailyMovement> =
-        withContext(Dispatchers.IO) {
+        withContext(ioDispatcher) {
             JsonParser.parseString(transport.request("GET", path))
                 .asJsonObject.getAsJsonArray("data").map { item ->
                     val movement = item.asJsonObject
