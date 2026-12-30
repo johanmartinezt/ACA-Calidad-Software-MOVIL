@@ -8,7 +8,7 @@ import org.junit.Test
 
 class CoffeeDailyManagementApiTest {
     @Test
-    fun readsActiveWeekAndAssignmentsUsingWebFields() = runBlocking {
+    fun readsActiveWeekAndAssignmentsUsingApiFields() = runBlocking {
         val api = CoffeeDailyManagementApi(object : ApiTransport {
             override fun request(method: String, path: String, body: String?): String = when (path) {
                 "/api/semanas/9" -> """{"data":14}"""
@@ -34,7 +34,7 @@ class CoffeeDailyManagementApiTest {
     }
 
     @Test
-    fun sendsPaymentWithAssignmentAndWebFieldNames() = runBlocking {
+    fun sendsPaymentWithAssignmentAndApiFields() = runBlocking {
         var pathCalled = ""
         var payload = ""
         val api = CoffeeDailyManagementApi(object : ApiTransport {

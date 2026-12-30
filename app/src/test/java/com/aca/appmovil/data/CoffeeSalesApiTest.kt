@@ -23,7 +23,7 @@ class CoffeeSalesApiTest {
     }
 
     @Test
-    fun mapsSalesAndMonthlyStatisticsFromWebContract() = runBlocking {
+    fun mapsSalesAndMonthlyStatisticsFromApiContract() = runBlocking {
         val transport = FakeTransport()
         val api = CoffeeSalesApi(transport)
 

@@ -34,6 +34,8 @@ La URL predeterminada de la API se define en `app/build.gradle.kts`. Para usar o
 ## Funciones conectadas
 
 - Inicio de sesión con `POST /api/usuarios/login` y consulta de fincas vinculadas.
+- Registro de usuarios con `POST /api/usuarios`; para propietarios también se registra la suscripción con `POST /api/suscripciones`. La cuenta requiere habilitación antes de iniciar sesión.
+- Recuperación de contraseña con `PUT /api/usuarios/reset-password/{idUsuario}`.
 - Consulta, registro y edición de fincas para el propietario.
 - Gestión diaria por finca: semana activa, trabajadores, asignaciones, kilos, adelantos y pagos. Los historiales individuales consultan la API.
 - Historial de pagos por finca y página.
@@ -53,5 +55,7 @@ Recorrido típico: pantalla Compose → ViewModel → repositorio → cliente HT
 ## Alcance pendiente
 
 La suma semanal de kilos dentro del formulario de ventas es una ayuda local; el backend de ventas guarda únicamente la cantidad total. Tampoco expone un campo de comprador ni un recurso de tarifa compartida. La firma y validación del JWT y la autorización de fincas deben resolverse en el backend antes de usar datos sensibles.
+
+El registro de usuarios tiene pruebas de contrato HTTP, pero aún requiere una prueba funcional con una cuenta de prueba. El backend debe verificar la titularidad antes de permitir el restablecimiento de contraseñas.
 
 El flujo activo de Gestión diaria está en `ui/management`. Los prototipos locales de Gestión diaria y Nómina se retiraron del código; su evolución se conserva en Git y en la bitácora del proyecto.

@@ -51,7 +51,6 @@ import com.aca.appmovil.domain.model.Farm
 import java.text.NumberFormat
 import java.util.Locale
 
-// Paleta GestCafé (versión web)
 private val CoffeeGreen = Color(0xFF1A4D2E)
 private val CoffeeCream = Color(0xFFF4E3C0)
 private val CoffeeCreamMuted = Color(0xFFE0D2B8)
@@ -247,7 +246,6 @@ private fun PaymentRecordCard(
         shadowElevation = 2.dp,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // Franja superior verde: agrupa claramente a quién y en qué fecha pertenece este pago
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -612,8 +610,8 @@ private fun PaginationBar(
 @Composable
 private fun LightOutlinedButton(
     onClick: () -> Unit,
-    enabled: Boolean = true,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
     content: @Composable RowScope.() -> Unit,
 ) {

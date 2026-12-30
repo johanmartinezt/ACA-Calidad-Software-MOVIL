@@ -117,7 +117,6 @@ private const val PRODUCTION_DESTINATION = "production"
 private const val FARMS_DESTINATION = "farms"
 private const val ANALYTICS_DESTINATION = "analytics"
 
-// Paleta GestCafé (versión web)
 private val CoffeeGreen = Color(0xFF1A4D2E)
 private val CoffeeGreenSelected = Color(0xFF2B6B44)
 private val CoffeeCream = Color(0xFFF4E3C0)
@@ -131,7 +130,6 @@ private val InkPrimary = Color(0xFF1B1B1B)
 private val InkSecondary = Color(0xFF4B5563)
 private val ActiveDotGreen = Color(0xFF00A96E)
 
-// Rango de precios por arroba (de $ 5.000 a $ 20.000 en saltos de $ 500)
 private val ARROBA_PRICE_OPTIONS: List<Long> = (5_000L..20_000L step 500L).toList()
 
 private fun formatCopTight(amount: Long, locale: Locale): String {
@@ -437,7 +435,6 @@ private fun GestCafeDrawerContent(
             )
             Spacer(modifier = Modifier.height(6.dp))
 
-            // Mismo orden que el menú lateral web de GestCafé
             GestCafeDrawerItem(
                 label = stringResource(R.string.nav_home),
                 icon = Icons.Filled.Home,
@@ -721,7 +718,6 @@ private fun GestCafeTopBar(
         shadowElevation = 3.dp,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // Fila superior: menú, logo y perfil
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -749,7 +745,6 @@ private fun GestCafeTopBar(
 
             HorizontalDivider(color = WarmDivider)
 
-            // Franja inferior cálida: finca activa y selector interactivo de precio por arroba
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -786,7 +781,6 @@ private fun GestCafeTopBar(
                 )
             }
 
-            // Línea verde GestCafé para enmarcar la barra sobre el fondo
             Box(
                 modifier = Modifier
                     .fillMaxWidth()

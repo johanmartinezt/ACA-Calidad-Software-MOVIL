@@ -60,7 +60,6 @@ import androidx.compose.ui.unit.sp
 import com.aca.appmovil.domain.model.Farm
 import com.aca.appmovil.domain.model.FarmDetails
 
-// Paleta GestCafé (versión web)
 private val CoffeeGreen = Color(0xFF1A4D2E)
 private val CoffeeCream = Color(0xFFF4E3C0)
 private val InkPrimary = Color(0xFF1B1B1B)
@@ -262,7 +261,6 @@ private fun FarmCard(
         shadowElevation = 2.dp,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // Franja superior verde: identifica claramente cada finca
             Box(
                 modifier = Modifier
                     .fillMaxWidth()

@@ -21,8 +21,6 @@
     <string name="metric_payroll_pending">Por calcular</string>
     <string name="metric_payroll_pending_detail">Registra kilos en Gestión diaria.</string>
     <string name="nav_home">Inicio</string>
-    <string name="nav_production">Producción</string>
-    <string name="nav_farms">Mis fincas</string>
     <string name="action_cancel">Cancelar</string>
 
     <string name="metric_kilograms_value">%1$s kg</string>

@@ -56,7 +56,6 @@ import com.aca.appmovil.domain.model.CoffeeSale
 import com.aca.appmovil.domain.model.CoffeeSaleDetails
 import com.aca.appmovil.domain.model.Farm
 
-// Paleta GestCafé (versión web)
 private val CoffeeGreen = Color(0xFF1A4D2E)
 private val CoffeeCream = Color(0xFFF4E3C0)
 private val CoffeeCreamMuted = Color(0xFFE0D2B8)
@@ -347,7 +346,6 @@ private fun SaleCard(sale: CoffeeSale, onEdit: () -> Unit) {
         shadowElevation = 2.dp,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // Franja superior verde: identifica claramente cada venta y su tipo de café
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

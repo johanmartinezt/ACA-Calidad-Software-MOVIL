@@ -64,7 +64,6 @@ import java.util.Locale
 internal val productionDialogModifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(0.94f)
 internal val productionDialogProperties = DialogProperties(usePlatformDefaultWidth = false)
 
-// Paleta GestCafé alineada con el estilo limpio de "Registrar finca"
 private val CoffeeGreen = Color(0xFF1A4D2E)
 private val CoffeeCream = Color(0xFFF4E3C0)
 private val InkPrimary = Color(0xFF1B1B1B)

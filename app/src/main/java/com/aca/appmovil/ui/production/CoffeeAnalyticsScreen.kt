@@ -66,7 +66,6 @@ import java.math.BigDecimal
 import java.text.NumberFormat
 import java.util.Locale
 
-// Paleta GestCafé (versión web)
 private val CoffeeGreen = Color(0xFF1A4D2E)
 private val CoffeeCream = Color(0xFFF4E3C0)
 private val InkPrimary = Color(0xFF1B1B1B)
@@ -311,7 +310,6 @@ private fun CoffeeTypeChartCard(chart: CoffeeTypeChartData) {
         shadowElevation = 2.dp,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // Franja superior verde estilo GestCafé web
             Box(
                 modifier = Modifier
                     .fillMaxWidth()

@@ -484,7 +484,6 @@ private fun ActiveWeekCard(
         shadowElevation = 2.dp,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // Encabezado compacto estilo tabla web (#1A4D2E + crema)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
