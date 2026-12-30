@@ -95,13 +95,11 @@ class CoffeeAuthApi(private val transportForToken: (String?) -> ApiTransport) {
     suspend fun resetPassword(request: ResetPasswordRequest) =
         withContext(Dispatchers.IO) {
             val payload = JsonObject().apply {
-                addProperty("no_identificacion", request.identification)
-                // Ajusta esta llave si tu backend espera "password"
-                addProperty("nueva_password", request.newPassword)
+                addProperty("password", request.newPassword)
             }
             transportForToken(null).request(
-                method = RESET_PASSWORD_METHOD,
-                path = RESET_PASSWORD_PATH,
+                method = "PUT",
+                path = "/api/usuarios/reset-password/${request.identification}",
                 body = payload.toString(),
             )
         }
@@ -127,9 +125,6 @@ class CoffeeAuthApi(private val transportForToken: (String?) -> ApiTransport) {
     }
 
     companion object {
-        // Confirma estas rutas y método HTTP contra los endpoints reales de tu servidor
         private const val REGISTER_USER_PATH = "/api/usuarios/registro"
-        private const val RESET_PASSWORD_PATH = "/api/usuarios/restablecer-password"
-        private const val RESET_PASSWORD_METHOD = "POST"
     }
 }
