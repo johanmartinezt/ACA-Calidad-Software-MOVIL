@@ -46,6 +46,9 @@ fun LoginScreen(
     onLogin: (identification: String, password: String) -> Unit,
     isLoading: Boolean,
     errorMessage: String?,
+    infoMessage: String? = null,
+    onForgotPassword: () -> Unit = {},
+    onCreateAccount: () -> Unit = {},
 ) {
     var identification by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -168,7 +171,13 @@ fun LoginScreen(
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
-
+                if (infoMessage != null) {
+                    Text(
+                        text = infoMessage,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
                 Button(
                     onClick = {
                         if (!validIdentification || password.isBlank()) {
@@ -190,6 +199,20 @@ fun LoginScreen(
                     )
                 }
 
+                TextButton(
+                    onClick = onForgotPassword,
+                    enabled = !isLoading,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                ) {
+                    Text("¿Olvidaste tu contraseña?")
+                }
+                TextButton(
+                    onClick = onCreateAccount,
+                    enabled = !isLoading,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                ) {
+                    Text("¿Eres nuevo? Crea tu usuario")
+                }
             }
         }
     }

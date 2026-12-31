@@ -4,6 +4,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -14,12 +15,14 @@ import androidx.compose.ui.text.withStyle
 fun GestCafeWordmark(
     modifier: Modifier = Modifier,
     style: TextStyle = MaterialTheme.typography.headlineMedium,
+    gestColor: Color = MaterialTheme.colorScheme.primary,
+    cafeColor: Color = MaterialTheme.colorScheme.secondary,
 ) {
     Text(
         text = buildAnnotatedString {
             withStyle(
                 SpanStyle(
-                    color = MaterialTheme.colorScheme.primary,
+                    color = gestColor,
                     fontWeight = FontWeight.Bold,
                 ),
             ) {
@@ -27,7 +30,7 @@ fun GestCafeWordmark(
             }
             withStyle(
                 SpanStyle(
-                    color = MaterialTheme.colorScheme.secondary,
+                    color = cafeColor,
                     fontWeight = FontWeight.Bold,
                 ),
             ) {
