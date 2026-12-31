@@ -7,8 +7,12 @@ import com.aca.appmovil.domain.model.RegistrationResult
 import com.aca.appmovil.domain.model.ResetPasswordRequest
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+class SubscriptionRegistrationException(cause: Throwable) :
+    Exception("No se pudo confirmar la suscripción del usuario registrado.", cause)
 
 class CoffeeAuthApi(private val transportForToken: (String?) -> ApiTransport) {
     suspend fun login(identification: String, password: String): AppSession =
@@ -26,27 +30,35 @@ class CoffeeAuthApi(private val transportForToken: (String?) -> ApiTransport) {
     suspend fun registerUser(request: RegisterUserRequest): RegistrationResult =
         withContext(Dispatchers.IO) {
             val payload = buildRegisterPayload(request)
-            val rawResponse = transportForToken(null).request(
+            transportForToken(null).request(
                 method = "POST",
                 path = REGISTER_USER_PATH,
                 body = payload.toString(),
             )
-            // Si el backend devuelve usuario + token en el registro, reutilizamos esa sesión directamente
-            val sessionJson = extractSessionJson(rawResponse)
-            if (sessionJson != null) {
-                return@withContext RegistrationResult.Authenticated(
-                    parseAuthenticatedSession(sessionJson, request.identification),
-                )
+            if (request.role == "PROPIETARIO") {
+                val subscription = JsonObject().apply {
+                    addProperty("id_usuario", request.identification)
+                }
+                try {
+                    transportForToken(null).request(
+                        method = "POST",
+                        path = REGISTER_SUBSCRIPTION_PATH,
+                        body = subscription.toString(),
+                    )
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    throw SubscriptionRegistrationException(error)
+                }
             }
-
-            // Si no devuelve token, intentamos iniciar sesión automáticamente
-            authenticateAfterRegister(request)
+            RegistrationResult.PendingActivation(
+                "Usuario registrado. La cuenta debe estar habilitada antes de iniciar sesión.",
+            )
         }
 
     private fun buildRegisterPayload(request: RegisterUserRequest): JsonObject =
         JsonObject().apply {
             addProperty("rol", request.role)
-            // Ajusta estas 3 llaves si tu backend usa otros nombres (ej. telefono, email)
             addProperty("tipo_documento", request.documentType)
             addProperty("no_identificacion", request.identification)
             addProperty("nombres", request.names)
@@ -56,33 +68,6 @@ class CoffeeAuthApi(private val transportForToken: (String?) -> ApiTransport) {
                 addProperty("correo", request.email)
             }
             addProperty("password", request.password)
-        }
-
-    private fun extractSessionJson(rawResponse: String): JsonObject? {
-        if (rawResponse.isBlank()) return null
-        val parsed = runCatching {
-            JsonParser.parseString(rawResponse).takeIf { it.isJsonObject }?.asJsonObject
-        }.getOrNull() ?: return null
-        val hasSession = parsed.has("token") &&
-                !parsed.get("token").isJsonNull &&
-                parsed.has("usuario") &&
-                parsed.get("usuario").isJsonObject
-        return parsed.takeIf { hasSession }
-    }
-
-    private suspend fun authenticateAfterRegister(
-        request: RegisterUserRequest,
-    ): RegistrationResult =
-        try {
-            RegistrationResult.Authenticated(login(request.identification, request.password))
-        } catch (error: ApiException) {
-            if (error.statusCode != 403) throw error
-            val message = if (request.role == "PROPIETARIO") {
-                "Usuario creado, pero tu cuenta aún no está habilitada para registrar fincas."
-            } else {
-                "Usuario registrado. Tu cuenta está pendiente de habilitación para iniciar sesión."
-            }
-            RegistrationResult.PendingActivation(message)
         }
 
     suspend fun registerFarm(session: AppSession, details: FarmDetails): AppSession =
@@ -104,7 +89,8 @@ class CoffeeAuthApi(private val transportForToken: (String?) -> ApiTransport) {
             )
         }
 
-    private suspend fun parseAuthenticatedSession(response: JsonObject, expectedId: String): AppSession {        val user = response.getAsJsonObject("usuario")
+    private suspend fun parseAuthenticatedSession(response: JsonObject, expectedId: String): AppSession {
+        val user = response.getAsJsonObject("usuario")
         val userId = user.get("no_identificacion").asString
         require(userId == expectedId) { "La identidad recibida no coincide con la solicitada." }
         val role = user.get("rol").asString
@@ -125,6 +111,7 @@ class CoffeeAuthApi(private val transportForToken: (String?) -> ApiTransport) {
     }
 
     companion object {
-        private const val REGISTER_USER_PATH = "/api/usuarios/registro"
+        private const val REGISTER_USER_PATH = "/api/usuarios"
+        private const val REGISTER_SUBSCRIPTION_PATH = "/api/suscripciones"
     }
 }

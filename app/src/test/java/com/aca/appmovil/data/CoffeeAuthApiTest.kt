@@ -1,5 +1,7 @@
 package com.aca.appmovil.data
 
+import com.aca.appmovil.domain.model.RegisterUserRequest
+import com.aca.appmovil.domain.model.RegistrationResult
 import com.aca.appmovil.domain.model.ResetPasswordRequest
 import com.google.gson.JsonParser
 import kotlinx.coroutines.runBlocking
@@ -9,6 +11,97 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CoffeeAuthApiTest {
+    @Test
+    fun ownerRegistrationCreatesUserAndSubscription() = runBlocking {
+        val calls = mutableListOf<Triple<String, String, String>>()
+        val api = CoffeeAuthApi { _ ->
+            object : ApiTransport {
+                override fun request(method: String, path: String, body: String?): String {
+                    calls += Triple(method, path, body.orEmpty())
+                    return """{"message":"Registrado"}"""
+                }
+            }
+        }
+        val request = RegisterUserRequest(
+            role = "PROPIETARIO",
+            documentType = "CÉDULA DE CIUDADANIA",
+            identification = "123",
+            names = "Ana",
+            lastNames = "Pérez",
+            phone = "3001234567",
+            email = "ana@example.com",
+            password = "clave-segura",
+        )
+
+        val result = api.registerUser(request)
+
+        assertTrue(result is RegistrationResult.PendingActivation)
+        assertEquals(listOf("/api/usuarios", "/api/suscripciones"), calls.map { it.second })
+        assertTrue(calls.all { it.first == "POST" })
+        val user = JsonParser.parseString(calls[0].third).asJsonObject
+        assertEquals("123", user.get("no_identificacion").asString)
+        assertEquals("PROPIETARIO", user.get("rol").asString)
+        assertEquals("clave-segura", user.get("password").asString)
+        val subscription = JsonParser.parseString(calls[1].third).asJsonObject
+        assertEquals(setOf("id_usuario"), subscription.keySet())
+        assertEquals("123", subscription.get("id_usuario").asString)
+    }
+
+    @Test
+    fun administratorRegistrationDoesNotCreateSubscription() = runBlocking {
+        val paths = mutableListOf<String>()
+        val api = CoffeeAuthApi { _ ->
+            object : ApiTransport {
+                override fun request(method: String, path: String, body: String?): String {
+                    paths += path
+                    return """{"message":"Registrado"}"""
+                }
+            }
+        }
+        val request = RegisterUserRequest(
+            role = "ADMINISTRADOR",
+            documentType = "CÉDULA DE CIUDADANIA",
+            identification = "456",
+            names = "Luis",
+            lastNames = "Gómez",
+            phone = "3001234567",
+            email = null,
+            password = "clave-segura",
+        )
+
+        api.registerUser(request)
+
+        assertEquals(listOf("/api/usuarios"), paths)
+    }
+
+    @Test
+    fun failedSubscriptionReportsPartialRegistration() {
+        val api = CoffeeAuthApi { _ ->
+            object : ApiTransport {
+                override fun request(method: String, path: String, body: String?): String {
+                    if (path == "/api/suscripciones") throw ApiException(500, "Error de prueba")
+                    return """{"message":"Usuario registrado"}"""
+                }
+            }
+        }
+        val request = RegisterUserRequest(
+            role = "PROPIETARIO",
+            documentType = "CÉDULA DE CIUDADANIA",
+            identification = "123",
+            names = "Ana",
+            lastNames = "Pérez",
+            phone = "3001234567",
+            email = null,
+            password = "clave-segura",
+        )
+
+        val error = assertThrows(SubscriptionRegistrationException::class.java) {
+            runBlocking { api.registerUser(request) }
+        }
+
+        assertTrue(error.message.orEmpty().contains("suscripción"))
+    }
+
     @Test
     fun resetPasswordUsesBackendContract() = runBlocking {
         var tokenUsed: String? = "unused"
