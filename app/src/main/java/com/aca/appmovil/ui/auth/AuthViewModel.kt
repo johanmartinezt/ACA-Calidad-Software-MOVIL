@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.aca.appmovil.BuildConfig
 import com.aca.appmovil.data.ApiException
 import com.aca.appmovil.data.AuthRepositoryFactory
+import com.aca.appmovil.data.SubscriptionRegistrationException
 import com.aca.appmovil.domain.AuthRepository
 import com.aca.appmovil.domain.model.AppSession
 import com.aca.appmovil.domain.model.Farm
@@ -122,6 +123,13 @@ class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
                 }
             } catch (error: CancellationException) {
                 throw error
+            } catch (error: SubscriptionRegistrationException) {
+                mutableState.update {
+                    it.copy(
+                        isLoading = false,
+                        error = "El usuario se creó, pero no se pudo confirmar su suscripción. No repitas el registro; revisa el estado de la cuenta con el administrador.",
+                    )
+                }
             } catch (error: ApiException) {
                 logDebug("Registro rechazado: HTTP ${error.statusCode}")
                 val message = when (error.statusCode) {
