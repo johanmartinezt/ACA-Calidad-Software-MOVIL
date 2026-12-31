@@ -7,13 +7,10 @@ import androidx.compose.ui.graphics.Color
 
 object GestCafePalette {
     val ForestGreen = Color(0xFF1A4D2E)
-    val ForestGreenSoft = Color(0xFF2B6B44)
     val AccentGreen = Color(0xFF2E7D32)
     val Cream = Color(0xFFF4E3C0)
-    val SoftBeige = Color(0xFFE0D2B8)
     val CoffeeBrown = Color(0xFF68432E)
     val PasillaBrown = Color(0xFF553A07)
-    val PaymentCardGreen = Color(0xFFC4F4BE)
     val DryCoffeeYellow = Color(0xFFEFF170)
 
     val SoftSageContainer = Color(0xFFDCEBE0)
@@ -28,7 +25,6 @@ object GestCafePalette {
     val WarmOutlineVariant = Color(0xFFD6CEC0)
 
     val Ink = Color(0xFF1B1B1B)
-    val BodyText = Color(0xFF3F3F3F)
     val MutedText = Color(0xFF5E5E5E)
     val AppBackground = Color(0xFFF4F1EA)
     val Border = Color(0xFFD1D5DB)

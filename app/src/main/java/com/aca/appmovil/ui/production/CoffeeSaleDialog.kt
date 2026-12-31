@@ -76,9 +76,9 @@ private val DisabledText = Color(0xFF9E9CA0)
 private val FieldShape = RoundedCornerShape(6.dp)
 private val PillShape = RoundedCornerShape(50)
 
-// Quita espacios normales, indivisibles (\u00A0) o finos (\u202F) después del signo $
+// Quito espacio normal, indivisibles (\u00A0) o finos (\u202F) después del signo $
 private const val Ws = "[\\s\u00A0\u202F]"
-private val CurrencySpaceRegex = Regex("\\$" + Ws + "+")
+private val CurrencySpaceRegex = Regex("\\$$Ws+")
 
 private fun cleanCurrencySpacing(text: String): String =
     CurrencySpaceRegex.replace(text) { "$" }

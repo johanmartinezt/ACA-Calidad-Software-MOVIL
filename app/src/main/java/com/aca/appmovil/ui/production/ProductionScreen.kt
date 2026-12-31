@@ -75,9 +75,9 @@ private val CardShape = RoundedCornerShape(12.dp)
 private val ControlShape = RoundedCornerShape(8.dp)
 private val HeaderTopShape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
 
-// Quita espacios normales, indivisibles (\u00A0) o finos (\u202F) después del signo $
+// Quito espacio normal, indivisibles (\u00A0) o finos (\u202F) después del signo $
 private const val Ws = "[\\s\u00A0\u202F]"
-private val CurrencySpaceRegex = Regex("\\$" + Ws + "+")
+private val CurrencySpaceRegex = Regex("\\$$Ws+")
 
 private fun cleanCurrencySpacing(text: String): String =
     CurrencySpaceRegex.replace(text) { "$" }

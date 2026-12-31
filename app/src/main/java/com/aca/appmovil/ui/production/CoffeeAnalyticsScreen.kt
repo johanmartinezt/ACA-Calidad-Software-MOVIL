@@ -87,9 +87,9 @@ private val ChartTopPadding = 24.dp
 private val ChartBottomPadding = 30.dp
 private val EsColombiaLocale = Locale.forLanguageTag("es-CO")
 
-// Quita espacios normales, indivisibles (\u00A0) o finos (\u202F) después del signo $
+// Quito espacio normal, indivisibles (\u00A0) o finos (\u202F) después del signo $
 private const val Ws = "[\\s\u00A0\u202F]"
-private val CurrencySpaceRegex = Regex("\\$" + Ws + "+")
+private val CurrencySpaceRegex = Regex("\\$$Ws+")
 
 private fun cleanCurrencySpacing(text: String): String =
     CurrencySpaceRegex.replace(text) { "$" }
@@ -435,12 +435,10 @@ private fun DualAxisMonthlyBarChart(
             }
         },
     ) {
-        val plotLeft = leftAxisWidthPx
         val plotRight = size.width - rightAxisWidthPx
-        val plotTop = topPaddingPx
         val plotBottom = size.height - bottomPaddingPx
-        val plotWidth = (plotRight - plotLeft).coerceAtLeast(1f)
-        val plotHeight = (plotBottom - plotTop).coerceAtLeast(1f)
+        val plotWidth = (plotRight - leftAxisWidthPx).coerceAtLeast(1f)
+        val plotHeight = (plotBottom - topPaddingPx).coerceAtLeast(1f)
 
         val kgHeaderLayout = textMeasurer.measure(kgAxisHeader, axisHeaderStyle)
         drawText(kgHeaderLayout, topLeft = Offset(0f, 0f))
@@ -457,7 +455,7 @@ private fun DualAxisMonthlyBarChart(
 
             drawLine(
                 color = if (step == 0) baselineColor else gridColor,
-                start = Offset(plotLeft, y),
+                start = Offset(leftAxisWidthPx, y),
                 end = Offset(plotRight, y),
                 strokeWidth = if (step == 0) 1.5.dp.toPx() else 1.dp.toPx(),
             )
@@ -468,7 +466,7 @@ private fun DualAxisMonthlyBarChart(
             drawText(
                 kgLayout,
                 topLeft = Offset(
-                    x = (plotLeft - 6.dp.toPx() - kgLayout.size.width).coerceAtLeast(0f),
+                    x = (leftAxisWidthPx - 6.dp.toPx() - kgLayout.size.width).coerceAtLeast(0f),
                     y = y - kgLayout.size.height / 2f,
                 ),
             )
@@ -490,7 +488,7 @@ private fun DualAxisMonthlyBarChart(
         val useAbbreviatedMonth = stats.size > 2
 
         stats.forEachIndexed { index, stat ->
-            val slotLeft = plotLeft + (index * slotWidth)
+            val slotLeft = leftAxisWidthPx + (index * slotWidth)
             val slotPadding = (slotWidth * 0.14f).coerceAtMost(24.dp.toPx())
             val barGap = (slotWidth * 0.06f).coerceIn(4.dp.toPx(), 14.dp.toPx())
             val barWidth = ((slotWidth - (2 * slotPadding) - barGap) / 2f).coerceAtLeast(8f)
@@ -498,7 +496,7 @@ private fun DualAxisMonthlyBarChart(
             if (stat.month == selectedMonth && stats.size > 1) {
                 drawRect(
                     color = highlightColor,
-                    topLeft = Offset(slotLeft, plotTop),
+                    topLeft = Offset(slotLeft, topPaddingPx),
                     size = Size(slotWidth, plotHeight),
                 )
             }

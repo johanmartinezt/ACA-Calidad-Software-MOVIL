@@ -70,16 +70,14 @@ private val CardShape = RoundedCornerShape(12.dp)
 private val ControlShape = RoundedCornerShape(8.dp)
 private val HeaderTopShape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
 
-// Quita espacios normales, indivisibles (\u00A0) o finos (\u202F) después del signo $
-private const val Ws = "[\\s\u00A0\u202F]"
-private val CurrencySpaceRegex = Regex("\\$" + Ws + "+")
-private val PaymentDescRegex = Regex(
-    "Recolect[oó]" + Ws + "+" +
-            "(\\d+(?:[.,]\\d+)?)" + Ws + "*kilos?\\.?" + Ws + "*" +
-            "Se" + Ws + "+pag[oó]" + Ws + "+la" + Ws + "+arroba" + Ws + "+a:" + Ws + "*" +
-            "\\$" + Ws + "*(\\d+(?:[.,]\\d+)*)" + Ws + "+" +
-            "y" + Ws + "+el" + Ws + "+kilo" + Ws + "+a:" + Ws + "*" +
-            "\\$" + Ws + "*(\\d+(?:[.,]\\d+)*)",
+// Espacios normales, indivisibles (\u00A0) o finos (\u202F)
+private const val Ws = "[\\s\\u00A0\\u202F]"
+private val WhitespaceRegex = Regex("$Ws+")
+private val CurrencySpaceRegex = Regex("\\$$Ws+")
+
+private val NumberTokenRegex = Regex("^\\d+(?:[.,]\\d+)?")
+private val PaymentDescStructureRegex = Regex(
+    "Recolect[óo] (\\S+) kilos?\\.? Se pag[óo] la arroba a \\$(\\S+) y el kilo a \\$(\\S+)",
     RegexOption.IGNORE_CASE,
 )
 
@@ -93,12 +91,19 @@ private fun cleanCurrencySpacing(text: String): String =
     CurrencySpaceRegex.replace(text) { "$" }
 
 private fun parsePaymentBreakdown(description: String): PaymentBreakdown? {
-    val match = PaymentDescRegex.find(description) ?: return null
-    val (kilos, arroba, kilo) = match.destructured
+    val normalized = description
+        .replace(WhitespaceRegex, " ")
+        .replace(CurrencySpaceRegex, Regex.escapeReplacement("$"))
+    val match = PaymentDescStructureRegex.find(normalized) ?: return null
+
+    val kilos = match.groupValues[1].takeIf { NumberTokenRegex.matches(it) } ?: return null
+    val arrobaPrice = match.groupValues[2].takeIf { NumberTokenRegex.matches(it) } ?: return null
+    val kiloPrice = NumberTokenRegex.find(match.groupValues[3])?.value ?: return null
+
     return PaymentBreakdown(
         kilos = kilos,
-        arrobaPrice = arroba,
-        kiloPrice = kilo,
+        arrobaPrice = arrobaPrice,
+        kiloPrice = kiloPrice,
     )
 }
 
@@ -608,12 +613,11 @@ private fun PaginationBar(
         }
     }
 }
-
 @Composable
 private fun LightOutlinedButton(
     onClick: () -> Unit,
-    enabled: Boolean = true,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
     content: @Composable RowScope.() -> Unit,
 ) {

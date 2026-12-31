@@ -22,6 +22,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+private const val CONNECTION_ERROR_MESSAGE =
+    "No se pudo conectar con GuestCafé. Revisa la conexión y vuelve a intentar."
+
 data class AuthUiState(
     val session: AppSession? = null,
     val pendingOwnerSession: AppSession? = null,
@@ -70,7 +73,7 @@ class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
                 mutableState.update {
                     it.copy(
                         isLoading = false,
-                        error = "No se pudo conectar con GestCafé. Revisa la conexión y vuelve a intentar.",
+                        error = CONNECTION_ERROR_MESSAGE,
                     )
                 }
             }
@@ -90,70 +93,82 @@ class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
                 )
             }
             try {
-                when (val result = repository.registerUser(request)) {
-                    is RegistrationResult.Authenticated -> {
-                        if (request.role == "PROPIETARIO") {
-                            mutableState.update {
-                                it.copy(
-                                    pendingOwnerSession = result.session,
-                                    registeredFarmsCount = result.session.farms.size,
-                                    farmSavedEvent = 0,
-                                    isLoading = false,
-                                )
-                            }
-                        } else {
-                            mutableState.update {
-                                it.copy(
-                                    isLoading = false,
-                                    registrationCompletedRole = request.role,
-                                    infoMessage = "Usuario registrado correctamente. Ya puedes iniciar sesión.",
-                                )
-                            }
-                        }
-                    }
-
-                    is RegistrationResult.PendingActivation -> {
-                        mutableState.update {
-                            it.copy(
-                                isLoading = false,
-                                registrationCompletedRole = request.role,
-                                infoMessage = result.message,
-                            )
-                        }
-                    }
-                }
+                val result = repository.registerUser(request)
+                handleRegistrationResult(role = request.role, result = result)
             } catch (error: CancellationException) {
                 throw error
-            } catch (error: UserAlreadyRegisteredException) {
-                mutableState.update {
-                    it.copy(isLoading = false, error = "Ya existe un usuario con ese número de identificación.")
-                }
-            } catch (error: SubscriptionRegistrationException) {
-                mutableState.update {
-                    it.copy(
-                        isLoading = false,
-                        error = "El usuario se creó, pero no se pudo confirmar su suscripción. No repitas el registro; revisa el estado de la cuenta con el administrador.",
-                    )
-                }
-            } catch (error: ApiException) {
-                logDebug("Registro rechazado: HTTP ${error.statusCode}")
-                val message = when (error.statusCode) {
-                    400 -> "Revisa los datos ingresados e intenta nuevamente."
-                    403 -> "No tienes permiso para completar este registro."
-                    409 -> "Ya existe un usuario con ese número de identificación o correo."
-                    else -> "No se pudo registrar el usuario (HTTP ${error.statusCode})."
-                }
-                mutableState.update { it.copy(isLoading = false, error = message) }
             } catch (error: Exception) {
-                logDebug("Error de conexión en registro: ${error.javaClass.simpleName}")
+                handleRegistrationError(error)
+            }
+        }
+    }
+
+    private fun handleRegistrationResult(role: String, result: RegistrationResult) {
+        when (result) {
+            is RegistrationResult.Authenticated -> handleAuthenticatedRegistration(role, result.session)
+            is RegistrationResult.PendingActivation -> {
                 mutableState.update {
                     it.copy(
                         isLoading = false,
-                        error = "No se pudo conectar con GestCafé. Revisa la conexión y vuelve a intentar.",
+                        registrationCompletedRole = role,
+                        infoMessage = result.message,
                     )
                 }
             }
         }
+    }
+
+    private fun handleAuthenticatedRegistration(role: String, session: AppSession) {
+        if (role == "PROPIETARIO") {
+            mutableState.update {
+                it.copy(
+                    pendingOwnerSession = session,
+                    registeredFarmsCount = session.farms.size,
+                    farmSavedEvent = 0,
+                    isLoading = false,
+                )
+            }
+        } else {
+            mutableState.update {
+                it.copy(
+                    isLoading = false,
+                    registrationCompletedRole = role,
+                    infoMessage = "Usuario registrado correctamente. Ya puedes iniciar sesión.",
+                )
+            }
+        }
+    }
+
+    private fun handleRegistrationError(error: Exception) {
+        val message = when (error) {
+            is UserAlreadyRegisteredException -> {
+                logDebug("Registro rechazado: ${error.javaClass.simpleName}")
+                "Ya existe un usuario con ese número de identificación."
+            }
+
+            is SubscriptionRegistrationException -> {
+                logDebug("Error de suscripción en registro: ${error.javaClass.simpleName}")
+                "El usuario se creó, pero no se pudo confirmar su suscripción. No repitas el registro; revisa el estado de la cuenta con el administrador."
+            }
+
+            is ApiException -> {
+                logDebug("Registro rechazado: HTTP ${error.statusCode}")
+                registerApiErrorMessage(error.statusCode)
+            }
+
+            else -> {
+                logDebug("Error de conexión en registro: ${error.javaClass.simpleName}")
+                CONNECTION_ERROR_MESSAGE
+            }
+        }
+        mutableState.update { it.copy(isLoading = false, error = message) }
+    }
+
+    private fun registerApiErrorMessage(statusCode: Int): String = when (statusCode) {
+        400 -> "Revisa los datos ingresados e intenta nuevamente."
+        403 -> "No tienes permiso para completar este registro."
+        409 -> "Ya existe un usuario con ese número de identificación o correo."
+        else -> "No se pudo registrar el usuario (HTTP $statusCode)."
     }
 
     fun registerFarm(details: FarmDetails) {
@@ -194,7 +209,7 @@ class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
                 mutableState.update {
                     it.copy(
                         isLoading = false,
-                        error = "No se pudo conectar con GestCafé. Revisa la conexión y vuelve a intentar.",
+                        error = CONNECTION_ERROR_MESSAGE,
                     )
                 }
             }
@@ -263,7 +278,7 @@ class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
                 mutableState.update {
                     it.copy(
                         isLoading = false,
-                        error = "No se pudo conectar con GestCafé. Revisa la conexión y vuelve a intentar.",
+                        error = CONNECTION_ERROR_MESSAGE,
                     )
                 }
             }
@@ -298,7 +313,7 @@ class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
     }
 
     private fun logDebug(message: String) {
-        if (BuildConfig.DEBUG) Log.d("GestCafeAuth", message)
+        if (BuildConfig.DEBUG) Log.d("GuestCafeAuth", message)
     }
 
     companion object {

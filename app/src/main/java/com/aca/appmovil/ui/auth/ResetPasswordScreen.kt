@@ -43,7 +43,6 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.aca.appmovil.domain.model.ResetPasswordRequest
 import com.aca.appmovil.ui.components.GestCafeWordmark
-
 @Composable
 fun ResetPasswordScreen(
     onSave: (ResetPasswordRequest) -> Unit,
@@ -56,8 +55,22 @@ fun ResetPasswordScreen(
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
     var showValidationError by rememberSaveable { mutableStateOf(false) }
 
-    val validIdentification = identification.isNotBlank() && identification.all { it in '0'..'9' }
+    val validIdentification = isValidIdentification(identification)
     val validPassword = newPassword.length >= 6
+    val canSave = validIdentification && validPassword
+
+    val handleSave = {
+        if (canSave) {
+            onSave(
+                ResetPasswordRequest(
+                    identification = identification.trim(),
+                    newPassword = newPassword,
+                ),
+            )
+        } else {
+            showValidationError = true
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -82,150 +95,36 @@ fun ResetPasswordScreen(
                     .padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.LocalCafe,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(40.dp),
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    GestCafeWordmark(style = MaterialTheme.typography.headlineMedium)
-                }
+                ResetPasswordHeader()
 
-                Text(
-                    text = "Restablecer Contraseña",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = "Ingrese su número de identificación.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    OutlinedTextField(
-                        value = identification,
-                        onValueChange = {
-                            identification = it
-                            showValidationError = false
-                        },
-                        enabled = !isLoading,
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Número de identificación") },
-                        singleLine = true,
-                        isError = showValidationError && !validIdentification,
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Number,
-                            imeAction = ImeAction.Next,
-                        ),
-                    )
-                    if (showValidationError && !validIdentification) {
-                        Text(
-                            text = "Ingresa un número de identificación válido (solo números).",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = "Ingresa una nueva contraseña segura para recuperar el acceso a tu cuenta.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    OutlinedTextField(
-                        value = newPassword,
-                        onValueChange = {
-                            newPassword = it
-                            showValidationError = false
-                        },
-                        enabled = !isLoading,
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Nueva contraseña") },
-                        singleLine = true,
-                        isError = showValidationError && !validPassword,
-                        visualTransformation = if (passwordVisible) {
-                            VisualTransformation.None
-                        } else {
-                            PasswordVisualTransformation()
-                        },
-                        trailingIcon = {
-                            IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                                Icon(
-                                    imageVector = if (passwordVisible) {
-                                        Icons.Filled.VisibilityOff
-                                    } else {
-                                        Icons.Filled.Visibility
-                                    },
-                                    contentDescription = if (passwordVisible) {
-                                        "Ocultar contraseña"
-                                    } else {
-                                        "Ver contraseña"
-                                    },
-                                )
-                            }
-                        },
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Password,
-                            imeAction = ImeAction.Done,
-                        ),
-                    )
-                    if (showValidationError && !validPassword) {
-                        Text(
-                            text = "La contraseña debe tener al menos 6 caracteres.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                }
-
-                if (!errorMessage.isNullOrBlank()) {
-                    Text(
-                        text = errorMessage,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-
-                Button(
-                    onClick = {
-                        if (!validIdentification || !validPassword) {
-                            showValidationError = true
-                        } else {
-                            onSave(
-                                ResetPasswordRequest(
-                                    identification = identification.trim(),
-                                    newPassword = newPassword,
-                                ),
-                            )
-                        }
+                IdentificationField(
+                    value = identification,
+                    onValueChange = {
+                        identification = it
+                        showValidationError = false
                     },
                     enabled = !isLoading,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp),
-                    shape = RoundedCornerShape(14.dp),
-                ) {
-                    if (isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(22.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onPrimary,
-                        )
-                    } else {
-                        Text(
-                            text = "Guardar",
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                    }
-                }
+                    showError = showValidationError && !validIdentification,
+                )
+
+                NewPasswordField(
+                    value = newPassword,
+                    onValueChange = {
+                        newPassword = it
+                        showValidationError = false
+                    },
+                    enabled = !isLoading,
+                    showError = showValidationError && !validPassword,
+                    passwordVisible = passwordVisible,
+                    onToggleVisibility = { passwordVisible = !passwordVisible },
+                )
+
+                ErrorMessageText(message = errorMessage)
+
+                SavePasswordButton(
+                    isLoading = isLoading,
+                    onClick = handleSave,
+                )
 
                 TextButton(
                     onClick = onBackToLogin,
@@ -235,6 +134,188 @@ fun ResetPasswordScreen(
                     Text("Volver a iniciar sesión")
                 }
             }
+        }
+    }
+}
+
+private fun isValidIdentification(value: String): Boolean =
+    value.isNotBlank() && value.all { it in '0'..'9' }
+
+@Composable
+private fun ResetPasswordHeader() {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.LocalCafe,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.size(40.dp),
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            GestCafeWordmark(style = MaterialTheme.typography.headlineMedium)
+        }
+
+        Text(
+            text = "Restablecer Contraseña",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
+
+@Composable
+private fun IdentificationField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    enabled: Boolean,
+    showError: Boolean,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = "Ingrese su número de identificación.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            enabled = enabled,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Número de identificación") },
+            singleLine = true,
+            isError = showError,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Number,
+                imeAction = ImeAction.Next,
+            ),
+        )
+        if (showError) {
+            Text(
+                text = "Ingresa un número de identificación válido (solo números).",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+    }
+}
+
+@Composable
+private fun NewPasswordField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    enabled: Boolean,
+    showError: Boolean,
+    passwordVisible: Boolean,
+    onToggleVisibility: () -> Unit,
+) {
+    val visualTransformation = if (passwordVisible) {
+        VisualTransformation.None
+    } else {
+        PasswordVisualTransformation()
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = "Ingresa una nueva contraseña segura para recuperar el acceso a tu cuenta.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            enabled = enabled,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Nueva contraseña") },
+            singleLine = true,
+            isError = showError,
+            visualTransformation = visualTransformation,
+            trailingIcon = {
+                PasswordVisibilityButton(
+                    passwordVisible = passwordVisible,
+                    onToggle = onToggleVisibility,
+                )
+            },
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Password,
+                imeAction = ImeAction.Done,
+            ),
+        )
+        if (showError) {
+            Text(
+                text = "La contraseña debe tener al menos 6 caracteres.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PasswordVisibilityButton(
+    passwordVisible: Boolean,
+    onToggle: () -> Unit,
+) {
+    val icon = if (passwordVisible) {
+        Icons.Filled.VisibilityOff
+    } else {
+        Icons.Filled.Visibility
+    }
+    val contentDescription = if (passwordVisible) {
+        "Ocultar contraseña"
+    } else {
+        "Ver contraseña"
+    }
+
+    IconButton(onClick = onToggle) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+        )
+    }
+}
+
+@Composable
+private fun ErrorMessageText(message: String?) {
+    if (!message.isNullOrBlank()) {
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
+}
+
+@Composable
+private fun SavePasswordButton(
+    isLoading: Boolean,
+    onClick: () -> Unit,
+) {
+    Button(
+        onClick = onClick,
+        enabled = !isLoading,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(52.dp),
+        shape = RoundedCornerShape(14.dp),
+    ) {
+        if (isLoading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(22.dp),
+                strokeWidth = 2.dp,
+                color = MaterialTheme.colorScheme.onPrimary,
+            )
+        } else {
+            Text(
+                text = "Guardar",
+                style = MaterialTheme.typography.titleMedium,
+            )
         }
     }
 }

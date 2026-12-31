@@ -49,8 +49,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.aca.appmovil.domain.model.RegisterUserRequest
 import com.aca.appmovil.ui.components.GestCafeWordmark
-
 private val LETTERS_AND_SPACES = Regex("^[a-zA-ZñÑáéíóúÁÉÍÓÚüÜ\\s]+$")
+private const val NAME_ERROR_TEXT = "Solo letras y espacios (mínimo 2 caracteres)."
 
 private val ROLE_OPTIONS = listOf(
     "PROPIETARIO" to "CAFICULTOR / PROPIETARIO",
@@ -58,8 +58,8 @@ private val ROLE_OPTIONS = listOf(
 )
 
 private val DOCUMENT_TYPE_OPTIONS = listOf(
-    "CÉDULA DE CIUDADANIA",
-    "CÉDULA DE EXTRANJERIA",
+    "CÉDULA DE CIUDADANÍA",
+    "CÉDULA DE EXTRANJERÍA",
     "NIT",
 )
 
@@ -83,13 +83,13 @@ fun RegisterUserScreen(
 
     val validRole = role.isNotBlank()
     val validDocumentType = documentType.isNotBlank()
-    val validIdentification = identification.isNotBlank() && identification.all { it in '0'..'9' }
+    val validIdentification = isValidIdentification(identification)
     val trimmedNames = names.trim()
-    val validNames = trimmedNames.length >= 2 && LETTERS_AND_SPACES.matches(trimmedNames)
+    val validNames = isValidName(trimmedNames)
     val trimmedLastNames = lastNames.trim()
-    val validLastNames = trimmedLastNames.length >= 2 && LETTERS_AND_SPACES.matches(trimmedLastNames)
-    val validPhone = phone.length == 10 && phone.all { it in '0'..'9' }
-    val validEmail = email.isBlank() || Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
+    val validLastNames = isValidName(trimmedLastNames)
+    val validPhone = isValidPhone(phone)
+    val validEmail = isValidEmail(email)
     val validPassword = password.length >= 8
 
     val allValid = validRole &&
@@ -100,6 +100,25 @@ fun RegisterUserScreen(
             validPhone &&
             validEmail &&
             validPassword
+
+    val handleRegister = {
+        if (!allValid) {
+            showValidationError = true
+        } else {
+            onRegister(
+                RegisterUserRequest(
+                    role = role,
+                    documentType = documentType,
+                    identification = identification.trim(),
+                    names = trimmedNames,
+                    lastNames = trimmedLastNames,
+                    phone = phone.trim(),
+                    email = email.trim().ifBlank { null },
+                    password = password,
+                ),
+            )
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -124,26 +143,7 @@ fun RegisterUserScreen(
                     .padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.LocalCafe,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(40.dp),
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    GestCafeWordmark(style = MaterialTheme.typography.headlineMedium)
-                }
-
-                Text(
-                    text = "Registro de usuario",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
+                RegisterHeader()
 
                 DropdownField(
                     label = "Tipo de usuario",
@@ -171,213 +171,117 @@ fun RegisterUserScreen(
                     },
                 )
 
-                OutlinedTextField(
+                ValidatedTextField(
                     value = identification,
                     onValueChange = {
                         identification = it
                         showValidationError = false
                     },
+                    label = "Número de identificación",
                     enabled = !isLoading,
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Número de identificación") },
-                    singleLine = true,
-                    isError = showValidationError && !validIdentification,
+                    errorMessage = validationError(
+                        showError = showValidationError,
+                        isValid = validIdentification,
+                        message = "Solo se permiten números.",
+                    ),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Number,
                         imeAction = ImeAction.Next,
                     ),
                 )
-                if (showValidationError && !validIdentification) {
-                    Text(
-                        text = "Solo se permiten números.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
 
-                OutlinedTextField(
+                ValidatedTextField(
                     value = names,
                     onValueChange = {
                         names = it.uppercase()
                         showValidationError = false
                     },
+                    label = "Nombres",
                     enabled = !isLoading,
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Nombres") },
-                    singleLine = true,
-                    isError = showValidationError && !validNames,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    errorMessage = validationError(
+                        showError = showValidationError,
+                        isValid = validNames,
+                        message = NAME_ERROR_TEXT,
+                    ),
                 )
-                if (showValidationError && !validNames) {
-                    Text(
-                        text = "Solo letras y espacios (mínimo 2 caracteres).",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
 
-                OutlinedTextField(
+                ValidatedTextField(
                     value = lastNames,
                     onValueChange = {
                         lastNames = it.uppercase()
                         showValidationError = false
                     },
+                    label = "Apellidos",
                     enabled = !isLoading,
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Apellidos") },
-                    singleLine = true,
-                    isError = showValidationError && !validLastNames,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    errorMessage = validationError(
+                        showError = showValidationError,
+                        isValid = validLastNames,
+                        message = NAME_ERROR_TEXT,
+                    ),
                 )
-                if (showValidationError && !validLastNames) {
-                    Text(
-                        text = "Solo letras y espacios (mínimo 2 caracteres).",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
 
-                OutlinedTextField(
+                ValidatedTextField(
                     value = phone,
                     onValueChange = {
-                        if (it.length <= 10) phone = it
+                        phone = limitPhoneLength(input = it, current = phone)
                         showValidationError = false
                     },
+                    label = "Número celular",
                     enabled = !isLoading,
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Número celular") },
-                    singleLine = true,
-                    isError = showValidationError && !validPhone,
+                    errorMessage = validationError(
+                        showError = showValidationError,
+                        isValid = validPhone,
+                        message = "Debe contener exactamente 10 dígitos.",
+                    ),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Phone,
                         imeAction = ImeAction.Next,
                     ),
                 )
-                if (showValidationError && !validPhone) {
-                    Text(
-                        text = "Debe contener exactamente 10 dígitos.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
 
-                OutlinedTextField(
+                ValidatedTextField(
                     value = email,
                     onValueChange = {
                         email = it
                         showValidationError = false
                     },
+                    label = "Correo electrónico (Opcional)",
                     enabled = !isLoading,
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Correo electrónico (Opcional)") },
-                    singleLine = true,
-                    isError = showValidationError && !validEmail,
+                    errorMessage = validationError(
+                        showError = showValidationError,
+                        isValid = validEmail,
+                        message = "Ingresa un correo electrónico válido.",
+                    ),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Email,
                         imeAction = ImeAction.Next,
                     ),
                 )
-                if (showValidationError && !validEmail) {
-                    Text(
-                        text = "Ingresa un correo electrónico válido.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
 
-                OutlinedTextField(
+                PasswordField(
                     value = password,
                     onValueChange = {
                         password = it
                         showValidationError = false
                     },
                     enabled = !isLoading,
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Contraseña") },
-                    singleLine = true,
-                    isError = showValidationError && !validPassword,
-                    visualTransformation = if (passwordVisible) {
-                        VisualTransformation.None
-                    } else {
-                        PasswordVisualTransformation()
-                    },
-                    trailingIcon = {
-                        IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                            Icon(
-                                imageVector = if (passwordVisible) {
-                                    Icons.Filled.VisibilityOff
-                                } else {
-                                    Icons.Filled.Visibility
-                                },
-                                contentDescription = if (passwordVisible) {
-                                    "Ocultar contraseña"
-                                } else {
-                                    "Ver contraseña"
-                                },
-                            )
-                        }
-                    },
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Password,
-                        imeAction = ImeAction.Done,
+                    errorMessage = validationError(
+                        showError = showValidationError,
+                        isValid = validPassword,
+                        message = "La contraseña debe tener al menos 8 caracteres.",
                     ),
+                    passwordVisible = passwordVisible,
+                    onToggleVisibility = { passwordVisible = !passwordVisible },
                 )
-                if (showValidationError && !validPassword) {
-                    Text(
-                        text = "La contraseña debe tener al menos 8 caracteres.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
 
-                if (!errorMessage.isNullOrBlank()) {
-                    Text(
-                        text = errorMessage,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
+                ErrorMessageText(message = errorMessage)
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                Button(
-                    onClick = {
-                        if (!allValid) {
-                            showValidationError = true
-                        } else {
-                            onRegister(
-                                RegisterUserRequest(
-                                    role = role,
-                                    documentType = documentType,
-                                    identification = identification.trim(),
-                                    names = trimmedNames,
-                                    lastNames = trimmedLastNames,
-                                    phone = phone.trim(),
-                                    email = email.trim().ifBlank { null },
-                                    password = password,
-                                ),
-                            )
-                        }
-                    },
-                    enabled = !isLoading,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp),
-                    shape = RoundedCornerShape(14.dp),
-                ) {
-                    if (isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(22.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onPrimary,
-                        )
-                    } else {
-                        Text(
-                            text = "Registrar",
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                    }
-                }
+                RegisterButton(
+                    isLoading = isLoading,
+                    onClick = handleRegister,
+                )
 
                 TextButton(
                     onClick = onBackToLogin,
@@ -387,6 +291,194 @@ fun RegisterUserScreen(
                     Text("Volver a iniciar sesión")
                 }
             }
+        }
+    }
+}
+
+private fun isValidIdentification(value: String): Boolean =
+    value.isNotBlank() && value.all { it in '0'..'9' }
+
+private fun isValidName(trimmedValue: String): Boolean =
+    trimmedValue.length >= 2 && LETTERS_AND_SPACES.matches(trimmedValue)
+
+private fun isValidPhone(value: String): Boolean =
+    value.length == 10 && value.all { it in '0'..'9' }
+
+private fun isValidEmail(value: String): Boolean =
+    value.isBlank() || Patterns.EMAIL_ADDRESS.matcher(value.trim()).matches()
+
+private fun limitPhoneLength(input: String, current: String): String =
+    if (input.length <= 10) input else current
+
+private fun validationError(
+    showError: Boolean,
+    isValid: Boolean,
+    message: String,
+): String? = if (showError && !isValid) message else null
+
+@Composable
+private fun RegisterHeader() {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.LocalCafe,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.size(40.dp),
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            GestCafeWordmark(style = MaterialTheme.typography.headlineMedium)        }
+
+        Text(
+            text = "Registro de usuario",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
+
+@Composable
+private fun ValidatedTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    enabled: Boolean,
+    errorMessage: String?,
+    keyboardOptions: KeyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            enabled = enabled,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(label) },
+            singleLine = true,
+            isError = errorMessage != null,
+            keyboardOptions = keyboardOptions,
+        )
+        if (errorMessage != null) {
+            Text(
+                text = errorMessage,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PasswordField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    enabled: Boolean,
+    errorMessage: String?,
+    passwordVisible: Boolean,
+    onToggleVisibility: () -> Unit,
+) {
+    val visualTransformation = if (passwordVisible) {
+        VisualTransformation.None
+    } else {
+        PasswordVisualTransformation()
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            enabled = enabled,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Contraseña") },
+            singleLine = true,
+            isError = errorMessage != null,
+            visualTransformation = visualTransformation,
+            trailingIcon = {
+                PasswordVisibilityButton(
+                    passwordVisible = passwordVisible,
+                    onToggle = onToggleVisibility,
+                )
+            },
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Password,
+                imeAction = ImeAction.Done,
+            ),
+        )
+        if (errorMessage != null) {
+            Text(
+                text = errorMessage,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PasswordVisibilityButton(
+    passwordVisible: Boolean,
+    onToggle: () -> Unit,
+) {
+    val icon = if (passwordVisible) {
+        Icons.Filled.VisibilityOff
+    } else {
+        Icons.Filled.Visibility
+    }
+    val contentDescription = if (passwordVisible) {
+        "Ocultar contraseña"
+    } else {
+        "Ver contraseña"
+    }
+
+    IconButton(onClick = onToggle) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+        )
+    }
+}
+
+@Composable
+private fun ErrorMessageText(message: String?) {
+    if (!message.isNullOrBlank()) {
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
+}
+
+@Composable
+private fun RegisterButton(
+    isLoading: Boolean,
+    onClick: () -> Unit,
+) {
+    Button(
+        onClick = onClick,
+        enabled = !isLoading,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(52.dp),
+        shape = RoundedCornerShape(14.dp),
+    ) {
+        if (isLoading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(22.dp),
+                strokeWidth = 2.dp,
+                color = MaterialTheme.colorScheme.onPrimary,
+            )
+        } else {
+            Text(
+                text = "Registrar",
+                style = MaterialTheme.typography.titleMedium,
+            )
         }
     }
 }
