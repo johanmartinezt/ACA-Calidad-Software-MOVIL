@@ -38,5 +38,5 @@ class HttpApiTransport(
     }
 }
 
-class ApiException(val statusCode: Int, response: String) :
-    Exception("La API respondió con HTTP $statusCode: ${response.take(180)}")
+class ApiException(val statusCode: Int, val responseBody: String) :
+    Exception("La API respondió con HTTP $statusCode: ${responseBody.take(180)}")
