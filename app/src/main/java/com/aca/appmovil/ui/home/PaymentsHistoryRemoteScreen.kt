@@ -1,6 +1,5 @@
 package com.aca.appmovil.ui.home
 
-import android.annotation.SuppressLint
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -52,7 +51,7 @@ import com.aca.appmovil.domain.model.Farm
 import java.text.NumberFormat
 import java.util.Locale
 
-//Paleta GuestCafé (versión web)
+// Paleta GestCafé (versión web)
 private val CoffeeGreen = Color(0xFF1A4D2E)
 private val CoffeeCream = Color(0xFFF4E3C0)
 private val CoffeeCreamMuted = Color(0xFFE0D2B8)
@@ -71,21 +70,17 @@ private val CardShape = RoundedCornerShape(12.dp)
 private val ControlShape = RoundedCornerShape(8.dp)
 private val HeaderTopShape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
 
-// Quito espacio normal, indivisibles (\u00A0) o finos (\u202F) después del signo $
+// Quita espacios normales, indivisibles (\u00A0) o finos (\u202F) después del signo $
 private const val Ws = "[\\s\u00A0\u202F]"
-private val CurrencySpaceRegex = Regex("\\$$Ws+")
-private val SpacesRegex = Regex(pattern = "$Ws+")
-private val KilosRegex = Regex(
-    pattern = "recolect[óo] (\\d+(?:[.,]\\d+)?) kilos?",
-    option = RegexOption.IGNORE_CASE,
-)
-private val ArrobaPriceRegex = Regex(
-    pattern = "se pag[óo] la arroba a \\$(\\d+(?:[.,]\\d+)*)",
-    option = RegexOption.IGNORE_CASE,
-)
-private val KiloPriceRegex = Regex(
-    pattern = "y el kilo a \\$(\\d+(?:[.,]\\d+)*)",
-    option = RegexOption.IGNORE_CASE,
+private val CurrencySpaceRegex = Regex("\\$" + Ws + "+")
+private val PaymentDescRegex = Regex(
+    "Recolect[oó]" + Ws + "+" +
+            "(\\d+(?:[.,]\\d+)?)" + Ws + "*kilos?\\.?" + Ws + "*" +
+            "Se" + Ws + "+pag[oó]" + Ws + "+la" + Ws + "+arroba" + Ws + "+a:" + Ws + "*" +
+            "\\$" + Ws + "*(\\d+(?:[.,]\\d+)*)" + Ws + "+" +
+            "y" + Ws + "+el" + Ws + "+kilo" + Ws + "+a:" + Ws + "*" +
+            "\\$" + Ws + "*(\\d+(?:[.,]\\d+)*)",
+    RegexOption.IGNORE_CASE,
 )
 
 private data class PaymentBreakdown(
@@ -98,13 +93,13 @@ private fun cleanCurrencySpacing(text: String): String =
     CurrencySpaceRegex.replace(text) { "$" }
 
 private fun parsePaymentBreakdown(description: String): PaymentBreakdown? {
-    val singleSpaced = description.replace(SpacesRegex, " ")   // 1. Convierte \u00A0, \u202F y espacios repetidos en""
-    val normalized = cleanCurrencySpacing(singleSpaced).trim() // 2. Quita el espacio después de "$" (p. ej. "$ 120" -> "$120")
-    val kilos = KilosRegex.find(normalized)?.groupValues?.get(1) ?: return null
-    val arrobaPrice = ArrobaPriceRegex.find(normalized)?.groupValues?.get(1) ?: return null
-    val kiloPrice = KiloPriceRegex.find(normalized)?.groupValues?.get(1) ?: return null
-
-    return PaymentBreakdown(kilos = kilos, arrobaPrice = arrobaPrice, kiloPrice = kiloPrice)
+    val match = PaymentDescRegex.find(description) ?: return null
+    val (kilos, arroba, kilo) = match.destructured
+    return PaymentBreakdown(
+        kilos = kilos,
+        arrobaPrice = arroba,
+        kiloPrice = kilo,
+    )
 }
 
 @Composable
@@ -146,7 +141,7 @@ fun PaymentsHistoryRemoteScreen(
                             color = InkPrimary,
                         )
                         Text(
-                            text = "Pagos registrados en GuestCafé",
+                            text = "Pagos registrados en GestCafé",
                             style = MaterialTheme.typography.bodySmall,
                             color = InkSecondary,
                         )
@@ -169,7 +164,7 @@ fun PaymentsHistoryRemoteScreen(
                     color = InkPrimary,
                 )
                 Text(
-                    text = "Pagos registrados en GuestCafé",
+                    text = "Pagos registrados en GestCafé",
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontSize = 12.sp,
                         lineHeight = 16.sp,
@@ -618,7 +613,7 @@ private fun PaginationBar(
 private fun LightOutlinedButton(
     onClick: () -> Unit,
     enabled: Boolean = true,
-    @SuppressLint("ModifierParameter") modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
     content: @Composable RowScope.() -> Unit,
 ) {

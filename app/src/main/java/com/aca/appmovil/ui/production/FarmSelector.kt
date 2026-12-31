@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import com.aca.appmovil.R
 import com.aca.appmovil.domain.model.Farm
 
+// Paleta GestCafé (versión web)
 private val CoffeeGreen = Color(0xFF1A4D2E)
 private val InkPrimary = Color(0xFF1B1B1B)
 private val PureWhite = Color.White

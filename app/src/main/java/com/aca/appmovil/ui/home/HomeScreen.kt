@@ -2,6 +2,7 @@ package com.aca.appmovil.ui.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -118,7 +119,7 @@ private fun WelcomeCard(farmName: String?) {
             modifier = Modifier.size(30.dp),
         )
         Text(
-            text = stringResource(R.string.home_welcome_title, farmName ?: "GuestCafé"),
+            text = stringResource(R.string.home_welcome_title, farmName ?: "GestCafé"),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = Color.White,

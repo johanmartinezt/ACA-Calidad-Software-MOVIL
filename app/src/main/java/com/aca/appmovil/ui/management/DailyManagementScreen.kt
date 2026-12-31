@@ -408,7 +408,7 @@ private fun StatusFeedbackCard(
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             if (loading) Text("Cargando semana y trabajadores...", style = MaterialTheme.typography.bodySmall, color = InkPrimary)
-            if (saving) Text("Guardando en GuestCafé...", style = MaterialTheme.typography.bodySmall, color = InkPrimary)
+            if (saving) Text("Guardando en GestCafé...", style = MaterialTheme.typography.bodySmall, color = InkPrimary)
             if (error != null) Text(error, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             if (message != null) Text(message, style = MaterialTheme.typography.bodySmall, color = CoffeeGreen, fontWeight = FontWeight.Medium)
         }

@@ -61,12 +61,12 @@ import com.aca.appmovil.domain.ProductionAnalytics
 import com.aca.appmovil.domain.ProductionCalendar
 import com.aca.appmovil.domain.model.CoffeeSale
 import com.aca.appmovil.domain.model.CoffeeType
-import com.aca.appmovil.ui.theme.GuestCafeChartColors
+import com.aca.appmovil.ui.theme.GestCafeChartColors
 import java.math.BigDecimal
 import java.text.NumberFormat
 import java.util.Locale
 
-// Paleta GuestCafé (versión web)
+// Paleta GestCafé (versión web)
 private val CoffeeGreen = Color(0xFF1A4D2E)
 private val CoffeeCream = Color(0xFFF4E3C0)
 private val InkPrimary = Color(0xFF1B1B1B)
@@ -87,9 +87,9 @@ private val ChartTopPadding = 24.dp
 private val ChartBottomPadding = 30.dp
 private val EsColombiaLocale = Locale.forLanguageTag("es-CO")
 
-// Quito espacio normal, indivisibles (\u00A0) o finos (\u202F) después del signo $
+// Quita espacios normales, indivisibles (\u00A0) o finos (\u202F) después del signo $
 private const val Ws = "[\\s\u00A0\u202F]"
-private val CurrencySpaceRegex = Regex("\\$$Ws+")
+private val CurrencySpaceRegex = Regex("\\$" + Ws + "+")
 
 private fun cleanCurrencySpacing(text: String): String =
     CurrencySpaceRegex.replace(text) { "$" }
@@ -311,7 +311,7 @@ private fun CoffeeTypeChartCard(chart: CoffeeTypeChartData) {
         shadowElevation = 2.dp,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // Franja superior verde estilo GuestCafé web
+            // Franja superior verde estilo GestCafé web
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -378,7 +378,7 @@ private fun CoffeeTypeChartCard(chart: CoffeeTypeChartData) {
                         label = kgSeriesLabel,
                     )
                     LegendItem(
-                        color = GuestCafeChartColors.ValueBarGreen,
+                        color = GestCafeChartColors.ValueBarGreen,
                         label = valueSeriesLabel,
                         modifier = Modifier.weight(1f, fill = false),
                     )
@@ -406,7 +406,7 @@ private fun DualAxisMonthlyBarChart(
     val copAxisHeader = stringResource(R.string.analytics_axis_cop)
     val monthsAxisLabel = stringResource(R.string.analytics_axis_months)
     val kgBarColor = MaterialTheme.colorScheme.primary
-    val copBarColor = GuestCafeChartColors.ValueBarGreen
+    val copBarColor = GestCafeChartColors.ValueBarGreen
     val gridColor = DividerGray
     val baselineColor = Color(0xFF9CA3AF)
     val highlightColor = SoftGreenTint.copy(alpha = 0.85f)
@@ -435,10 +435,12 @@ private fun DualAxisMonthlyBarChart(
             }
         },
     ) {
+        val plotLeft = leftAxisWidthPx
         val plotRight = size.width - rightAxisWidthPx
+        val plotTop = topPaddingPx
         val plotBottom = size.height - bottomPaddingPx
-        val plotWidth = (plotRight - leftAxisWidthPx).coerceAtLeast(1f)
-        val plotHeight = (plotBottom - topPaddingPx).coerceAtLeast(1f)
+        val plotWidth = (plotRight - plotLeft).coerceAtLeast(1f)
+        val plotHeight = (plotBottom - plotTop).coerceAtLeast(1f)
 
         val kgHeaderLayout = textMeasurer.measure(kgAxisHeader, axisHeaderStyle)
         drawText(kgHeaderLayout, topLeft = Offset(0f, 0f))
@@ -455,7 +457,7 @@ private fun DualAxisMonthlyBarChart(
 
             drawLine(
                 color = if (step == 0) baselineColor else gridColor,
-                start = Offset(leftAxisWidthPx, y),
+                start = Offset(plotLeft, y),
                 end = Offset(plotRight, y),
                 strokeWidth = if (step == 0) 1.5.dp.toPx() else 1.dp.toPx(),
             )
@@ -466,7 +468,7 @@ private fun DualAxisMonthlyBarChart(
             drawText(
                 kgLayout,
                 topLeft = Offset(
-                    x = (leftAxisWidthPx - 6.dp.toPx() - kgLayout.size.width).coerceAtLeast(0f),
+                    x = (plotLeft - 6.dp.toPx() - kgLayout.size.width).coerceAtLeast(0f),
                     y = y - kgLayout.size.height / 2f,
                 ),
             )
@@ -488,7 +490,7 @@ private fun DualAxisMonthlyBarChart(
         val useAbbreviatedMonth = stats.size > 2
 
         stats.forEachIndexed { index, stat ->
-            val slotLeft = leftAxisWidthPx + (index * slotWidth)
+            val slotLeft = plotLeft + (index * slotWidth)
             val slotPadding = (slotWidth * 0.14f).coerceAtMost(24.dp.toPx())
             val barGap = (slotWidth * 0.06f).coerceIn(4.dp.toPx(), 14.dp.toPx())
             val barWidth = ((slotWidth - (2 * slotPadding) - barGap) / 2f).coerceAtLeast(8f)
@@ -496,7 +498,7 @@ private fun DualAxisMonthlyBarChart(
             if (stat.month == selectedMonth && stats.size > 1) {
                 drawRect(
                     color = highlightColor,
-                    topLeft = Offset(slotLeft, topPaddingPx),
+                    topLeft = Offset(slotLeft, plotTop),
                     size = Size(slotWidth, plotHeight),
                 )
             }
@@ -580,7 +582,7 @@ private fun MonthDetailTooltipCard(
                 value = formatKilograms(stat.totalKilograms),
             )
             TooltipMetricRow(
-                dotColor = GuestCafeChartColors.ValueBarGreen,
+                dotColor = GestCafeChartColors.ValueBarGreen,
                 label = valueSeriesLabel,
                 value = cleanCurrencySpacing(formatCop(stat.totalCop)),
             )
@@ -729,9 +731,9 @@ internal fun CoffeeType.labelRes(): Int = when (this) {
 }
 
 internal fun CoffeeType.badgeColors(): Pair<Color, Color> = when (this) {
-    CoffeeType.CAFE_VERDE -> GuestCafeChartColors.GreenCoffeeBadge to Color.White
-    CoffeeType.CAFE_SECO -> GuestCafeChartColors.DryCoffeeBadge to GuestCafeChartColors.DryCoffeeBadgeText
-    CoffeeType.PASILLA -> GuestCafeChartColors.PasillaBadge to Color.White
+    CoffeeType.CAFE_VERDE -> GestCafeChartColors.GreenCoffeeBadge to Color.White
+    CoffeeType.CAFE_SECO -> GestCafeChartColors.DryCoffeeBadge to GestCafeChartColors.DryCoffeeBadgeText
+    CoffeeType.PASILLA -> GestCafeChartColors.PasillaBadge to Color.White
 }
 
 private fun formatCompactCop(value: Double): String {

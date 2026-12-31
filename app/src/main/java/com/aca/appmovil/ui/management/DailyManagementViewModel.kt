@@ -99,7 +99,7 @@ class DailyManagementViewModel : ViewModel() {
                 mutableState.update { it.copy(weekId = weekId, assignments = assignments, loading = false) }
             } catch (error: CancellationException) {
                 throw error
-            } catch (_: Exception) {
+            } catch (error: Exception) {
                 mutableState.update { it.copy(loading = false, error = "No se pudo actualizar la gestión de esta finca.") }
             }
         }
@@ -118,7 +118,7 @@ class DailyManagementViewModel : ViewModel() {
                 mutableState.update { it.copy(employeeOptions = options, error = null) }
             } catch (error: CancellationException) {
                 throw error
-            } catch (_: Exception) {
+            } catch (error: Exception) {
                 mutableState.update { it.copy(error = "No se pudo buscar trabajadores.") }
             }
         }
@@ -197,7 +197,7 @@ class DailyManagementViewModel : ViewModel() {
                 mutableState.update { it.copy(history = history, historyLoading = false) }
             } catch (error: CancellationException) {
                 throw error
-            } catch (_: Exception) {
+            } catch (error: Exception) {
                 mutableState.update {
                     it.copy(historyLoading = false, historyError = "No se pudo consultar el historial.")
                 }

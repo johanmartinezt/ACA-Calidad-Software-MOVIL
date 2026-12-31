@@ -64,6 +64,7 @@ import java.util.Locale
 internal val productionDialogModifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(0.94f)
 internal val productionDialogProperties = DialogProperties(usePlatformDefaultWidth = false)
 
+// Paleta GestCafé alineada con el estilo limpio de "Registrar finca"
 private val CoffeeGreen = Color(0xFF1A4D2E)
 private val CoffeeCream = Color(0xFFF4E3C0)
 private val InkPrimary = Color(0xFF1B1B1B)
@@ -75,8 +76,9 @@ private val DisabledText = Color(0xFF9E9CA0)
 private val FieldShape = RoundedCornerShape(6.dp)
 private val PillShape = RoundedCornerShape(50)
 
+// Quita espacios normales, indivisibles (\u00A0) o finos (\u202F) después del signo $
 private const val Ws = "[\\s\u00A0\u202F]"
-private val CurrencySpaceRegex = Regex("\\$$Ws+")
+private val CurrencySpaceRegex = Regex("\\$" + Ws + "+")
 
 private fun cleanCurrencySpacing(text: String): String =
     CurrencySpaceRegex.replace(text) { "$" }

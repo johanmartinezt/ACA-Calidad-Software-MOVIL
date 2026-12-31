@@ -40,7 +40,7 @@ import com.aca.appmovil.domain.ProductionCalendar
 import com.aca.appmovil.domain.SaleNumbers
 import java.math.BigDecimal
 
-// Paleta GuestCafé alineada con CoffeeSaleDialog y "Registrar finca"
+// Paleta GestCafé alineada con CoffeeSaleDialog y "Registrar finca"
 private val CoffeeGreen = Color(0xFF1A4D2E)
 private val CoffeeCream = Color(0xFFF4E3C0)
 private val InkPrimary = Color(0xFF1B1B1B)

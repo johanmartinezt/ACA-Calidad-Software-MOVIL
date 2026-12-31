@@ -60,7 +60,7 @@ import androidx.compose.ui.unit.sp
 import com.aca.appmovil.domain.model.Farm
 import com.aca.appmovil.domain.model.FarmDetails
 
-// Paleta GuestCafé (versión web)
+// Paleta GestCafé (versión web)
 private val CoffeeGreen = Color(0xFF1A4D2E)
 private val CoffeeCream = Color(0xFFF4E3C0)
 private val InkPrimary = Color(0xFF1B1B1B)
