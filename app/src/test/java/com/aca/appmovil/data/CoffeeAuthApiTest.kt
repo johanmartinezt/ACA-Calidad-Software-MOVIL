@@ -18,7 +18,7 @@ class CoffeeAuthApiTest {
             object : ApiTransport {
                 override fun request(method: String, path: String, body: String?): String {
                     calls += Triple(method, path, body.orEmpty())
-                    return """{"message":"Registrado"}"""
+                    return if (method == "GET") """{"existe":false}""" else """{"message":"Registrado"}"""
                 }
             }
         }
@@ -36,25 +36,33 @@ class CoffeeAuthApiTest {
         val result = api.registerUser(request)
 
         assertTrue(result is RegistrationResult.PendingActivation)
-        assertEquals(listOf("/api/usuarios", "/api/suscripciones"), calls.map { it.second })
-        assertTrue(calls.all { it.first == "POST" })
-        val user = JsonParser.parseString(calls[0].third).asJsonObject
+        assertEquals(
+            listOf("/api/usuarios/verificarUsuario/123", "/api/usuarios", "/api/suscripciones"),
+            calls.map { it.second },
+        )
+        assertEquals(listOf("GET", "POST", "POST"), calls.map { it.first })
+        val user = JsonParser.parseString(calls[1].third).asJsonObject
+        assertEquals(
+            setOf("rol", "tipo_documento", "no_identificacion", "nombres", "apellidos", "celular", "correo", "password"),
+            user.keySet(),
+        )
         assertEquals("123", user.get("no_identificacion").asString)
         assertEquals("PROPIETARIO", user.get("rol").asString)
         assertEquals("clave-segura", user.get("password").asString)
-        val subscription = JsonParser.parseString(calls[1].third).asJsonObject
+        assertEquals("ana@example.com", user.get("correo").asString)
+        val subscription = JsonParser.parseString(calls[2].third).asJsonObject
         assertEquals(setOf("id_usuario"), subscription.keySet())
         assertEquals("123", subscription.get("id_usuario").asString)
     }
 
     @Test
     fun administratorRegistrationDoesNotCreateSubscription() = runBlocking {
-        val paths = mutableListOf<String>()
+        val calls = mutableListOf<Triple<String, String, String>>()
         val api = CoffeeAuthApi { _ ->
             object : ApiTransport {
                 override fun request(method: String, path: String, body: String?): String {
-                    paths += path
-                    return """{"message":"Registrado"}"""
+                    calls += Triple(method, path, body.orEmpty())
+                    return if (method == "GET") """{"existe":false}""" else """{"message":"Registrado"}"""
                 }
             }
         }
@@ -71,7 +79,64 @@ class CoffeeAuthApiTest {
 
         api.registerUser(request)
 
-        assertEquals(listOf("/api/usuarios"), paths)
+        assertEquals(listOf("/api/usuarios/verificarUsuario/456", "/api/usuarios"), calls.map { it.second })
+        val user = JsonParser.parseString(calls[1].third).asJsonObject
+        assertEquals("", user.get("correo").asString)
+    }
+
+    @Test
+    fun existingUserIsNotRegisteredAgain() {
+        val paths = mutableListOf<String>()
+        val api = CoffeeAuthApi { _ ->
+            object : ApiTransport {
+                override fun request(method: String, path: String, body: String?): String {
+                    paths += path
+                    return """{"existe":true}"""
+                }
+            }
+        }
+        val request = RegisterUserRequest(
+            role = "PROPIETARIO",
+            documentType = "CÉDULA DE CIUDADANIA",
+            identification = "123",
+            names = "Ana",
+            lastNames = "Pérez",
+            phone = "3001234567",
+            email = "ana@example.com",
+            password = "clave-segura",
+        )
+
+        assertThrows(UserAlreadyRegisteredException::class.java) {
+            runBlocking { api.registerUser(request) }
+        }
+
+        assertEquals(listOf("/api/usuarios/verificarUsuario/123"), paths)
+    }
+
+    @Test
+    fun duplicateReportedByRegistrationEndpointHasClearError() {
+        val api = CoffeeAuthApi { _ ->
+            object : ApiTransport {
+                override fun request(method: String, path: String, body: String?): String {
+                    if (method == "GET") return """{"existe":false}"""
+                    throw ApiException(500, """{"error":"El usuario ya existe"}""")
+                }
+            }
+        }
+        val request = RegisterUserRequest(
+            role = "PROPIETARIO",
+            documentType = "CÉDULA DE CIUDADANIA",
+            identification = "123",
+            names = "Ana",
+            lastNames = "Pérez",
+            phone = "3001234567",
+            email = "ana@example.com",
+            password = "clave-segura",
+        )
+
+        assertThrows(UserAlreadyRegisteredException::class.java) {
+            runBlocking { api.registerUser(request) }
+        }
     }
 
     @Test
