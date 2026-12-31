@@ -14,6 +14,8 @@ import kotlinx.coroutines.withContext
 class SubscriptionRegistrationException(cause: Throwable) :
     Exception("No se pudo confirmar la suscripción del usuario registrado.", cause)
 
+class UserAlreadyRegisteredException : Exception("El usuario ya está registrado.")
+
 class CoffeeAuthApi(private val transportForToken: (String?) -> ApiTransport) {
     suspend fun login(identification: String, password: String): AppSession =
         withContext(Dispatchers.IO) {
@@ -29,12 +31,21 @@ class CoffeeAuthApi(private val transportForToken: (String?) -> ApiTransport) {
 
     suspend fun registerUser(request: RegisterUserRequest): RegistrationResult =
         withContext(Dispatchers.IO) {
+            if (userExists(request.identification)) throw UserAlreadyRegisteredException()
             val payload = buildRegisterPayload(request)
-            transportForToken(null).request(
-                method = "POST",
-                path = REGISTER_USER_PATH,
-                body = payload.toString(),
-            )
+            try {
+                transportForToken(null).request(
+                    method = "POST",
+                    path = REGISTER_USER_PATH,
+                    body = payload.toString(),
+                )
+            } catch (error: ApiException) {
+                val backendError = runCatching {
+                    JsonParser.parseString(error.responseBody).asJsonObject.get("error").asString
+                }.getOrNull()
+                if (backendError == "El usuario ya existe") throw UserAlreadyRegisteredException()
+                throw error
+            }
             if (request.role == "PROPIETARIO") {
                 val subscription = JsonObject().apply {
                     addProperty("id_usuario", request.identification)
@@ -56,6 +67,19 @@ class CoffeeAuthApi(private val transportForToken: (String?) -> ApiTransport) {
             )
         }
 
+    private fun userExists(identification: String): Boolean =
+        try {
+            val response = transportForToken(null).request(
+                method = "GET",
+                path = "/api/usuarios/verificarUsuario/$identification",
+            )
+            JsonParser.parseString(response).asJsonObject.get("existe").asBoolean
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            false
+        }
+
     private fun buildRegisterPayload(request: RegisterUserRequest): JsonObject =
         JsonObject().apply {
             addProperty("rol", request.role)
@@ -64,9 +88,7 @@ class CoffeeAuthApi(private val transportForToken: (String?) -> ApiTransport) {
             addProperty("nombres", request.names)
             addProperty("apellidos", request.lastNames)
             addProperty("celular", request.phone)
-            if (!request.email.isNullOrBlank()) {
-                addProperty("correo", request.email)
-            }
+            addProperty("correo", request.email?.trim().orEmpty())
             addProperty("password", request.password)
         }
 

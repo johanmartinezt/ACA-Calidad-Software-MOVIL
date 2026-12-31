@@ -8,6 +8,7 @@ import com.aca.appmovil.BuildConfig
 import com.aca.appmovil.data.ApiException
 import com.aca.appmovil.data.AuthRepositoryFactory
 import com.aca.appmovil.data.SubscriptionRegistrationException
+import com.aca.appmovil.data.UserAlreadyRegisteredException
 import com.aca.appmovil.domain.AuthRepository
 import com.aca.appmovil.domain.model.AppSession
 import com.aca.appmovil.domain.model.Farm
@@ -123,6 +124,10 @@ class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
                 }
             } catch (error: CancellationException) {
                 throw error
+            } catch (error: UserAlreadyRegisteredException) {
+                mutableState.update {
+                    it.copy(isLoading = false, error = "Ya existe un usuario con ese número de identificación.")
+                }
             } catch (error: SubscriptionRegistrationException) {
                 mutableState.update {
                     it.copy(
