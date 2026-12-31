@@ -20,7 +20,7 @@ class CoffeeAuthApi(private val transportForToken: (String?) -> ApiTransport) {
     suspend fun login(identification: String, password: String): AppSession =
         withContext(Dispatchers.IO) {
             val credentials = JsonObject().apply {
-                addProperty("no_identificacion", identification)
+                addProperty(FIELD_IDENTIFICATION, identification)
                 addProperty("password", password)
             }
             val response = JsonParser.parseString(
@@ -76,7 +76,7 @@ class CoffeeAuthApi(private val transportForToken: (String?) -> ApiTransport) {
             JsonParser.parseString(response).asJsonObject.get("existe").asBoolean
         } catch (error: CancellationException) {
             throw error
-        } catch (error: Exception) {
+        } catch (_: Exception) {
             false
         }
 
@@ -84,7 +84,7 @@ class CoffeeAuthApi(private val transportForToken: (String?) -> ApiTransport) {
         JsonObject().apply {
             addProperty("rol", request.role)
             addProperty("tipo_documento", request.documentType)
-            addProperty("no_identificacion", request.identification)
+            addProperty(FIELD_IDENTIFICATION, request.identification)
             addProperty("nombres", request.names)
             addProperty("apellidos", request.lastNames)
             addProperty("celular", request.phone)
@@ -113,7 +113,7 @@ class CoffeeAuthApi(private val transportForToken: (String?) -> ApiTransport) {
 
     private suspend fun parseAuthenticatedSession(response: JsonObject, expectedId: String): AppSession {
         val user = response.getAsJsonObject("usuario")
-        val userId = user.get("no_identificacion").asString
+        val userId = user.get(FIELD_IDENTIFICATION).asString
         require(userId == expectedId) { "La identidad recibida no coincide con la solicitada." }
         val role = user.get("rol").asString
         val token = response.get("token").asString
@@ -135,5 +135,6 @@ class CoffeeAuthApi(private val transportForToken: (String?) -> ApiTransport) {
     companion object {
         private const val REGISTER_USER_PATH = "/api/usuarios"
         private const val REGISTER_SUBSCRIPTION_PATH = "/api/suscripciones"
+        private const val FIELD_IDENTIFICATION = "no_identificación"
     }
 }

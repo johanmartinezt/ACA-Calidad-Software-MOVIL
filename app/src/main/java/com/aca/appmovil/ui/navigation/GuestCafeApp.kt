@@ -92,7 +92,7 @@ import com.aca.appmovil.ui.auth.LoginScreen
 import com.aca.appmovil.ui.auth.RegisterFarmScreen
 import com.aca.appmovil.ui.auth.RegisterUserScreen
 import com.aca.appmovil.ui.auth.ResetPasswordScreen
-import com.aca.appmovil.ui.components.GestCafeWordmark
+import com.aca.appmovil.ui.components.GuestCafeWordmarkCafeWordmark
 import com.aca.appmovil.ui.farms.FarmPreview
 import com.aca.appmovil.ui.farms.FarmsScreen
 import com.aca.appmovil.ui.farms.FarmsSelectScreen
@@ -117,7 +117,7 @@ private const val PRODUCTION_DESTINATION = "production"
 private const val FARMS_DESTINATION = "farms"
 private const val ANALYTICS_DESTINATION = "analytics"
 
-// Paleta GestCafé (versión web)
+// Paleta GuestCafé (versión web)
 private val CoffeeGreen = Color(0xFF1A4D2E)
 private val CoffeeGreenSelected = Color(0xFF2B6B44)
 private val CoffeeCream = Color(0xFFF4E3C0)
@@ -140,7 +140,7 @@ private fun formatCopTight(amount: Long, locale: Locale): String {
 }
 
 @Composable
-fun GestCafeApp() {
+fun GuestCafeApp() {
     val authViewModel: AuthViewModel = viewModel(factory = AuthViewModel.Factory)
     val authState by authViewModel.state.collectAsStateWithLifecycle()
     val session = authState.session
@@ -339,7 +339,7 @@ private fun MainScaffold(
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
-            GestCafeDrawerContent(
+            GuestCafeDrawerContentCafeDrawerContent(
                 selectedDestination = selectedDestination,
                 onNavigate = navigateTo,
             )
@@ -348,7 +348,7 @@ private fun MainScaffold(
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
-                GestCafeAppTopBar(
+                GuestCafeAppTopBarCafeAppTopBar(
                     selectedDestination = selectedDestination,
                     salesFarmName = salesState.selectedFarm?.name,
                     managementFarmName = managementState.farm?.name,
@@ -361,7 +361,7 @@ private fun MainScaffold(
                 )
             },
         ) { innerPadding ->
-            GestCafeDestinationContent(
+            GuestCafeDestinationContent(
                 selectedDestination = selectedDestination,
                 session = session,
                 estimatedPayroll = estimatedPayroll,
@@ -392,7 +392,7 @@ private fun refreshDestination(
 }
 
 @Composable
-private fun GestCafeDrawerContent(
+private fun GuestCafeDrawerContentCafeDrawerContent(
     selectedDestination: String,
     onNavigate: (String) -> Unit,
 ) {
@@ -420,9 +420,9 @@ private fun GestCafeDrawerContent(
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                GestCafeWordmark(
+                GuestCafeWordmarkCafeWordmark(
                     style = MaterialTheme.typography.headlineSmall,
-                    gestColor = Color.White,
+                    guestColor = Color.White,
                     cafeColor = CoffeeCream,
                 )
                 Text(
@@ -437,43 +437,43 @@ private fun GestCafeDrawerContent(
             )
             Spacer(modifier = Modifier.height(6.dp))
 
-            // Mismo orden que el menú lateral web de GestCafé
-            GestCafeDrawerItem(
+            // Mismo orden que el menú lateral web de GuestCafé
+            GuestCafeDrawerItemCafeDrawerItem(
                 label = stringResource(R.string.nav_home),
                 icon = Icons.Filled.Home,
                 selected = selectedDestination == HOME_DESTINATION,
                 colors = drawerItemColors,
                 onClick = { onNavigate(HOME_DESTINATION) },
             )
-            GestCafeDrawerItem(
+            GuestCafeDrawerItemCafeDrawerItem(
                 label = "Gestión diaria",
                 icon = Icons.Filled.Assessment,
                 selected = selectedDestination == GESTION_DESTINATION,
                 colors = drawerItemColors,
                 onClick = { onNavigate(GESTION_DESTINATION) },
             )
-            GestCafeDrawerItem(
+            GuestCafeDrawerItemCafeDrawerItem(
                 label = "Producción de café",
                 icon = Icons.Filled.LocalOffer,
                 selected = selectedDestination == PRODUCTION_DESTINATION,
                 colors = drawerItemColors,
                 onClick = { onNavigate(PRODUCTION_DESTINATION) },
             )
-            GestCafeDrawerItem(
+            GuestCafeDrawerItemCafeDrawerItem(
                 label = "Historial de Pagos",
                 icon = Icons.Filled.Paid,
                 selected = selectedDestination == HISTORIAL_DESTINATION,
                 colors = drawerItemColors,
                 onClick = { onNavigate(HISTORIAL_DESTINATION) },
             )
-            GestCafeDrawerItem(
+            GuestCafeDrawerItemCafeDrawerItem(
                 label = "Mis Fincas",
                 icon = Icons.Filled.Storefront,
                 selected = selectedDestination == FARMS_DESTINATION,
                 colors = drawerItemColors,
                 onClick = { onNavigate(FARMS_DESTINATION) },
             )
-            GestCafeDrawerItem(
+            GuestCafeDrawerItemCafeDrawerItem(
                 label = "Gráficos / Estadísticas",
                 icon = Icons.Filled.BarChart,
                 selected = selectedDestination == ANALYTICS_DESTINATION,
@@ -485,7 +485,7 @@ private fun GestCafeDrawerContent(
 }
 
 @Composable
-private fun GestCafeAppTopBar(
+private fun GuestCafeAppTopBarCafeAppTopBar(
     selectedDestination: String,
     salesFarmName: String?,
     managementFarmName: String?,
@@ -497,7 +497,7 @@ private fun GestCafeAppTopBar(
     onMenuClick: () -> Unit,
 ) {
     if (selectedDestination != GESTION_DESTINATION && selectedDestination != HISTORIAL_DESTINATION) {
-        GestCafeTopBar(
+        GuestCafeTopBar(
             farmName = resolveTopBarFarmName(selectedDestination, salesFarmName, managementFarmName),
             pricePerArrobaCop = pricePerArrobaCop,
             onPriceChange = onPriceChange,
@@ -507,7 +507,7 @@ private fun GestCafeAppTopBar(
             onMenuClick = onMenuClick,
         )
     } else {
-        GestCafeSimpleTopBar(
+        GuestCafeSimpleTopBarCafeSimpleTopBar(
             title = if (selectedDestination == GESTION_DESTINATION) "Gestión diaria" else "Historial de Pagos",
             onMenuClick = onMenuClick,
         )
@@ -528,7 +528,7 @@ private fun resolveTopBarFarmName(
 }
 
 @Composable
-private fun GestCafeSimpleTopBar(
+private fun GuestCafeSimpleTopBarCafeSimpleTopBar(
     title: String,
     onMenuClick: () -> Unit,
 ) {
@@ -569,7 +569,7 @@ private fun GestCafeSimpleTopBar(
 }
 
 @Composable
-private fun GestCafeDestinationContent(
+private fun GuestCafeDestinationContent(
     selectedDestination: String,
     session: AppSession,
     estimatedPayroll: BigDecimal?,
@@ -664,7 +664,7 @@ private fun GestCafeDestinationContent(
 }
 
 @Composable
-private fun GestCafeDrawerItem(
+private fun GuestCafeDrawerItemCafeDrawerItem(
     label: String,
     icon: ImageVector,
     selected: Boolean,
@@ -697,7 +697,7 @@ private fun GestCafeDrawerItem(
 }
 
 @Composable
-private fun GestCafeTopBar(
+private fun GuestCafeTopBar(
     farmName: String,
     pricePerArrobaCop: Long,
     onPriceChange: (Long) -> Unit,
@@ -737,7 +737,7 @@ private fun GestCafeTopBar(
                     )
                 }
                 Spacer(modifier = Modifier.size(2.dp))
-                GestCafeWordmark(style = MaterialTheme.typography.titleLarge)
+                GuestCafeWordmarkCafeWordmark(style = MaterialTheme.typography.titleLarge)
                 Spacer(modifier = Modifier.weight(1f))
 
                 ProfileMenuButton(
@@ -786,7 +786,7 @@ private fun GestCafeTopBar(
                 )
             }
 
-            // Línea verde GestCafé para enmarcar la barra sobre el fondo
+            // Línea verde GuestCafé para enmarcar la barra sobre el fondo
             Box(
                 modifier = Modifier
                     .fillMaxWidth()

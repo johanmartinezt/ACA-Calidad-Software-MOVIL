@@ -12,21 +12,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 
 @Composable
-fun GestCafeWordmark(
+fun GuestCafeWordmarkCafeWordmark(
     modifier: Modifier = Modifier,
     style: TextStyle = MaterialTheme.typography.headlineMedium,
-    gestColor: Color = MaterialTheme.colorScheme.primary,
+    guestColor: Color = MaterialTheme.colorScheme.primary,
     cafeColor: Color = MaterialTheme.colorScheme.secondary,
 ) {
     Text(
         text = buildAnnotatedString {
             withStyle(
                 SpanStyle(
-                    color = gestColor,
+                    color = guestColor,
                     fontWeight = FontWeight.Bold,
                 ),
             ) {
-                append("Gest")
+                append("Guest")
             }
             withStyle(
                 SpanStyle(

@@ -69,7 +69,7 @@ class PaymentsHistoryViewModel : ViewModel() {
                 mutableState.update { it.copy(records = result.records, totalPages = result.totalPages, loading = false) }
             } catch (error: CancellationException) {
                 throw error
-            } catch (error: Exception) {
+            } catch (_: Exception) {
                 mutableState.update { it.copy(loading = false, error = "No se pudo consultar el historial de pagos.") }
             }
         }

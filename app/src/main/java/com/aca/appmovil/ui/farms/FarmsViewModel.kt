@@ -48,7 +48,7 @@ class FarmsViewModel : ViewModel() {
                 mutableState.update { it.copy(farms = farms, loading = false) }
             } catch (error: CancellationException) {
                 throw error
-            } catch (error: Exception) {
+            } catch (_: Exception) {
                 mutableState.update { it.copy(loading = false, error = "No se pudieron actualizar las fincas.") }
             }
         }
@@ -69,7 +69,7 @@ class FarmsViewModel : ViewModel() {
                 mutableState.update { it.copy(farms = farms, loading = false, saved = true) }
             } catch (error: CancellationException) {
                 throw error
-            } catch (error: Exception) {
+            } catch (_: Exception) {
                 val message = if (writeSucceeded) {
                     "La finca se guardó, pero no se pudo actualizar la lista. Pulsa Actualizar."
                 } else {
