@@ -23,7 +23,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 private const val CONNECTION_ERROR_MESSAGE =
-    "No se pudo conectar con GuestCafé. Revisa la conexión y vuelve a intentar."
+    "No se pudo conectar con GestCafé. Revisa la conexión y vuelve a intentar."
 
 data class AuthUiState(
     val session: AppSession? = null,
